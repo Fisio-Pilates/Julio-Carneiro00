@@ -594,9 +594,11 @@ function renderizarAlunos() {
       <td>${esc(aluno.nome)}</td><td>${esc(aluno.plano || "—")}</td>
       <td>${esc(aluno.turma || "—")}</td><td>${arquivado ? "Arquivado" : "Ativo"}</td>
       <td><button type="button" class="btn secondary" data-editar-aluno="${esc(aluno.id)}">Editar</button>
+      <button type="button" class="btn" data-ficha-aluno="${esc(aluno.id)}">Ficha / avaliação</button>
       <button type="button" class="btn" data-arquivar-aluno="${esc(aluno.id)}">${arquivado ? "Reativar" : "Arquivar"}</button>
       ${arquivado ? `<button type="button" class="btn secondary" data-excluir-aluno="${esc(aluno.id)}">Excluir</button>` : ""}</td>`;
     linha.querySelector("[data-editar-aluno]").addEventListener("click", () => editarAluno(aluno.id));
+    linha.querySelector("[data-ficha-aluno]").addEventListener("click", () => abrirFichaPilates(aluno.id));
     linha.querySelector("[data-arquivar-aluno]").addEventListener("click", () => alterarArquivoAluno(aluno.id));
     const excluir = linha.querySelector("[data-excluir-aluno]");
     if (excluir) excluir.addEventListener("click", () => excluirAluno(aluno.id));
@@ -620,6 +622,127 @@ function editarAluno(id) {
     if (campoAtual) campoAtual.value = aluno[chave] || "";
   });
   document.getElementById("formtitle").textContent = "Editar aluno de Pilates";
+}
+
+
+let alunoFichaPilatesAtual = null;
+let fichaPilatesAtualId = null;
+
+async function abrirFichaPilates(alunoId) {
+  const aluno = alunos.find(a => String(a.id) === String(alunoId));
+  if (!aluno) return alert("Aluno não encontrado.");
+  if (!isAdmin && aluno.created_by !== usuarioAtual.id) return alert("Você só pode acessar a ficha dos alunos que cadastrou.");
+  alunoFichaPilatesAtual = aluno;
+  fichaPilatesAtualId = null;
+  document.getElementById("fichaPilatesAlunoNome").textContent = aluno.nome;
+  ["Queixa","Historico","Avaliacao","Objetivos","Observacoes"].forEach(k => document.getElementById("fichaPilates"+k).value = "");
+  document.getElementById("fichaPilatesArquivos").value = "";
+  document.getElementById("fichaPilatesArquivosSelecionados").textContent = "";
+  document.getElementById("fichaPilatesMensagem").textContent = "";
+  document.getElementById("fichaPilatesAnexos").textContent = "Carregando anexos...";
+  document.getElementById("fichaPilatesOverlay").hidden = false;
+  const {data,error} = await db.from("fichas_avaliacao_pilates").select("*").eq("aluno_id",aluno.id).maybeSingle();
+  if (error) {
+    document.getElementById("fichaPilatesMensagem").textContent = "A ficha ainda não está configurada no Supabase. Execute o arquivo SQL de configuração.";
+    document.getElementById("fichaPilatesAnexos").textContent = "Não foi possível carregar os anexos.";
+    console.error(error); return;
+  }
+  if (data) {
+    fichaPilatesAtualId = data.id;
+    document.getElementById("fichaPilatesQueixa").value = data.queixa || "";
+    document.getElementById("fichaPilatesHistorico").value = data.historico || "";
+    document.getElementById("fichaPilatesAvaliacao").value = data.avaliacao || "";
+    document.getElementById("fichaPilatesObjetivos").value = data.objetivos || "";
+    document.getElementById("fichaPilatesObservacoes").value = data.observacoes || "";
+  }
+  await carregarAnexosFichaPilates();
+}
+
+function fecharFichaPilates() {
+  document.getElementById("fichaPilatesOverlay").hidden = true;
+  alunoFichaPilatesAtual = null; fichaPilatesAtualId = null;
+}
+
+document.addEventListener("change", function(event) {
+  if (event.target?.id !== "fichaPilatesArquivos") return;
+  const arquivos = Array.from(event.target.files || []);
+  const invalidos = arquivos.filter(f => f.size > 10 * 1024 * 1024);
+  if (invalidos.length) {
+    alert("Cada arquivo deve ter no máximo 10 MB: " + invalidos.map(f => f.name).join(", "));
+    event.target.value = ""; document.getElementById("fichaPilatesArquivosSelecionados").textContent = ""; return;
+  }
+  document.getElementById("fichaPilatesArquivosSelecionados").textContent = arquivos.map(f => f.name).join(" • ");
+});
+
+async function salvarFichaPilates() {
+  if (!alunoFichaPilatesAtual) return;
+  if (!isAdmin && alunoFichaPilatesAtual.created_by !== usuarioAtual.id) return alert("Sem permissão para editar esta ficha.");
+  const botao = document.getElementById("salvarFichaPilatesBtn");
+  const mensagem = document.getElementById("fichaPilatesMensagem");
+  botao.disabled = true; mensagem.textContent = "Salvando ficha...";
+  try {
+    const registro = {
+      aluno_id: alunoFichaPilatesAtual.id,
+      queixa: document.getElementById("fichaPilatesQueixa").value.trim() || null,
+      historico: document.getElementById("fichaPilatesHistorico").value.trim() || null,
+      avaliacao: document.getElementById("fichaPilatesAvaliacao").value.trim() || null,
+      objetivos: document.getElementById("fichaPilatesObjetivos").value.trim() || null,
+      observacoes: document.getElementById("fichaPilatesObservacoes").value.trim() || null,
+      created_by: alunoFichaPilatesAtual.created_by || usuarioAtual.id,
+      updated_by: usuarioAtual.id, updated_at: new Date().toISOString()
+    };
+    const {data,error} = await db.from("fichas_avaliacao_pilates").upsert(registro,{onConflict:"aluno_id"}).select("id").single();
+    if (error) throw error;
+    fichaPilatesAtualId = data.id;
+    mensagem.textContent = "Ficha salva. Enviando anexos...";
+    await enviarAnexosFichaPilates();
+    mensagem.textContent = "Ficha e anexos salvos com sucesso.";
+    await carregarAnexosFichaPilates();
+  } catch (e) {
+    console.error("Erro ao salvar ficha Pilates:",e);
+    mensagem.textContent = "Não foi possível salvar: " + (e.message || "verifique a configuração do Supabase.");
+  } finally { botao.disabled = false; }
+}
+
+async function enviarAnexosFichaPilates() {
+  const campo = document.getElementById("fichaPilatesArquivos");
+  const arquivos = Array.from(campo.files || []);
+  for (const arquivo of arquivos) {
+    if (arquivo.size > 10 * 1024 * 1024) throw new Error("O arquivo " + arquivo.name + " ultrapassa 10 MB.");
+    const extensao = (arquivo.name.split(".").pop() || "arquivo").replace(/[^a-z0-9]/gi,"").toLowerCase();
+    const caminho = alunoFichaPilatesAtual.id + "/" + usuarioAtual.id + "/" + Date.now() + "_" + crypto.randomUUID() + "." + extensao;
+    const {error:uploadError} = await db.storage.from("pilates-avaliacoes").upload(caminho,arquivo,{upsert:false,contentType:arquivo.type || "application/octet-stream"});
+    if (uploadError) throw uploadError;
+    const {error:metaError} = await db.from("anexos_fichas_pilates").insert({
+      aluno_id: alunoFichaPilatesAtual.id, storage_path: caminho, nome_arquivo: arquivo.name,
+      mime_type: arquivo.type || null, tamanho_bytes: arquivo.size, uploaded_by: usuarioAtual.id
+    });
+    if (metaError) throw new Error("Arquivo enviado, mas não foi possível registrar o anexo: " + metaError.message + ". Não envie novamente antes de verificar.");
+  }
+  campo.value = ""; document.getElementById("fichaPilatesArquivosSelecionados").textContent = "";
+}
+
+async function carregarAnexosFichaPilates() {
+  const caixa = document.getElementById("fichaPilatesAnexos");
+  if (!alunoFichaPilatesAtual) return;
+  const {data,error} = await db.from("anexos_fichas_pilates").select("*").eq("aluno_id",alunoFichaPilatesAtual.id).order("created_at",{ascending:false});
+  if (error) { caixa.textContent = "Não foi possível consultar os anexos: " + error.message; return; }
+  caixa.innerHTML = "";
+  if (!data?.length) { caixa.textContent = "Nenhum arquivo anexado ainda."; return; }
+  for (const anexo of data) {
+    const linha = document.createElement("div");
+    linha.style.cssText = "display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #e8eeee;";
+    const nome = document.createElement("span");
+    nome.textContent = anexo.nome_arquivo + " • " + new Date(anexo.created_at).toLocaleDateString("pt-BR");
+    const abrir = document.createElement("button");
+    abrir.type = "button"; abrir.className = "btn secondary"; abrir.textContent = "Abrir";
+    abrir.addEventListener("click", async () => {
+      const {data:link,error:linkError} = await db.storage.from("pilates-avaliacoes").createSignedUrl(anexo.storage_path,60);
+      if (linkError) return alert("Não foi possível abrir o arquivo: " + linkError.message);
+      window.open(link.signedUrl,"_blank","noopener");
+    });
+    linha.append(nome,abrir); caixa.appendChild(linha);
+  }
 }
 
 async function alterarArquivoAluno(id) {
