@@ -43,11 +43,14 @@ WITH CHECK (
 );
 
 -- Impede que colaboradoras consultem agenda e frequências de alunos de outras contas.
+ALTER TABLE public.agendamentos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.controle_presencas ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "agenda_pilates_dono_ou_admin" ON public.agendamentos;
 CREATE POLICY "agenda_pilates_dono_ou_admin"
 ON public.agendamentos AS RESTRICTIVE FOR ALL TO authenticated
 USING (
   lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
+  OR coalesce(modalidade, '') <> 'Pilates'
   OR (
     modalidade = 'Pilates' AND aluno_id IS NOT NULL
     AND EXISTS (
@@ -58,6 +61,7 @@ USING (
 )
 WITH CHECK (
   lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
+  OR coalesce(modalidade, '') <> 'Pilates'
   OR (
     modalidade = 'Pilates' AND aluno_id IS NOT NULL
     AND EXISTS (
@@ -72,6 +76,7 @@ CREATE POLICY "frequencias_pilates_dono_ou_admin"
 ON public.controle_presencas AS RESTRICTIVE FOR ALL TO authenticated
 USING (
   lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
+  OR coalesce(modalidade, '') <> 'Pilates'
   OR (
     modalidade = 'Pilates' AND aluno_id IS NOT NULL
     AND EXISTS (
@@ -82,6 +87,7 @@ USING (
 )
 WITH CHECK (
   lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
+  OR coalesce(modalidade, '') <> 'Pilates'
   OR (
     modalidade = 'Pilates' AND aluno_id IS NOT NULL
     AND EXISTS (
