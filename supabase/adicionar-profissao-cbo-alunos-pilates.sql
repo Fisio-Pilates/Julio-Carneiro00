@@ -1,4 +1,4 @@
--- Adiciona profissão e código CBO aos alunos de Pilates sem alterar ou apagar cadastros existentes.
+-- Campos profissionais do aluno de Pilates; migração aditiva, preserva todos os cadastros.
 alter table public.alunos_pilates
   add column if not exists profissao text,
   add column if not exists cbo text;
