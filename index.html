@@ -89,6 +89,7 @@
       <button data-page="prontuario">Prontuário Clínico</button>
       <button data-page="agenda">Agenda</button>
       <button data-page="pilates">Pilates</button>
+      <button data-page="prontuario-pilates">Prontuário Pilates</button>
       <button data-page="financeiro" id="navFinanceiro">Financeiro</button>
       <button data-page="relatorios">Relatórios</button>
       <button data-page="comunicacao">Comunicação</button>
@@ -576,6 +577,29 @@
           </div>
           <p id="fichaPilatesMensagem" role="status"></p>
         </div>
+      </div>
+    </section>
+
+    <!-- PRONTUARIOS PILATES -->
+    <section class="page" id="prontuario-pilates">
+      <div class="section-title">
+        <div>
+          <h2>Prontuários de Pilates</h2>
+          <p>Consulte e atualize a avaliação, evolução, fotos e documentos de cada aluno.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Alunos de Pilates</h3>
+          <input class="search" placeholder="Pesquisar aluno..." oninput="filtrarListaProntuariosPilates(this.value)">
+        </div>
+        <div class="table-wrap">
+          <table id="prontuariosPilatesTable">
+            <thead><tr><th>Aluno</th><th>Plano</th><th>Turma</th><th>Status</th><th>Ação</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty" id="prontuariosPilatesEmpty">Carregando alunos...</div>
       </div>
     </section>
 
