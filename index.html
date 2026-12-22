@@ -432,6 +432,9 @@
         <div class="panel-head">
           <h3>Alunos cadastrados</h3>
           <input class="search" placeholder="Pesquisar aluno..." oninput="filterTable(this,'stable')">
+          <select id="filtroAlunos" aria-label="Filtrar alunos" onchange="renderizarAlunos()" style="padding:9px;border:1px solid #e5ebed;border-radius:7px;">
+            <option value="ativos">Ativos</option><option value="arquivados">Arquivados</option><option value="todos">Todos</option>
+          </select>
         </div>
 
         <div class="table-wrap">
@@ -442,6 +445,7 @@
                 <th>Plano</th>
                 <th>Turma</th>
                 <th>Status</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody></tbody>
