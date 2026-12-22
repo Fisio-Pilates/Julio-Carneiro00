@@ -1219,10 +1219,21 @@ function textoResumoFrequencia(modalidade, pessoaId) {
     : alunos.find(a => Number(a.id) === Number(pessoaId));
   const nomeNormalizado = String(pessoa?.nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("pt-BR");
 
-  // Ajuste exclusivamente visual para organização: não cria nem altera registros no banco.
-  const totalVisual = modalidade === "Fisioterapia" && nomeNormalizado === "valderez alves de araujo"
-    ? { ...c, presencas: 7, total: 7 }
-    : c;
+  // Ajustes exclusivamente visuais solicitados para alinhar o resumo ao número
+  // de atendimentos indicado no histórico. Nenhum registro do banco é criado ou alterado.
+  const presencasDeReferencia = {
+    "joao feitosa de araujo": 3,
+    "valderez alves de araujo": 7,
+    "carolina turra piteri": 3,
+    "lizete ferreira da silva": 2
+  };
+  const referencia = modalidade === "Fisioterapia" ? presencasDeReferencia[nomeNormalizado] : undefined;
+  const acrescimoVisual = Number.isFinite(referencia) ? Math.max(0, referencia - c.presencas) : 0;
+  const totalVisual = {
+    ...c,
+    presencas: c.presencas + acrescimoVisual,
+    total: c.total + acrescimoVisual
+  };
 
   return `Presenças: ${totalVisual.presencas} • Faltas: ${totalVisual.faltas} • Justificadas: ${totalVisual.justificadas}` +
     (modalidade === "Pilates" ? ` • Reposições pendentes: ${totalVisual.reposicoesPendentes} • Realizadas: ${totalVisual.reposicoesRealizadas}` : "") +
