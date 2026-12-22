@@ -10,6 +10,24 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
+
+<style>
+.cbo-field { position: relative; }
+.cbo-sugestoes {
+  position: absolute; z-index: 10000; top: calc(100% - 22px); left: 0; right: 0;
+  max-height: 230px; overflow-y: auto; background: #fff; border: 1px solid #d9e3e1;
+  border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+.cbo-sugestoes[hidden] { display: none; }
+.cbo-opcao {
+  display: block; width: 100%; padding: 10px 12px; border: 0; border-bottom: 1px solid #edf1f0;
+  background: #fff; color: #20312e; text-align: left; cursor: pointer; font: inherit;
+}
+.cbo-opcao:hover, .cbo-opcao:focus { background: #edf6f3; }
+.cbo-semresultado { padding: 12px; color: #687773; font-size: 13px; }
+.cbo-field small { display:block; margin-top:6px; color:#687773; }
+</style>
+
 </head>
 <body>
 
