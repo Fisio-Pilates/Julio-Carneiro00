@@ -1731,6 +1731,7 @@ async function carregarProntuarioPaciente() {
     preencherCampo("prontuarioPlano", "");
     preencherCampo("prontuarioReavaliacao", "");
     preencherCampo("prontuarioAlta", "");
+    limparFichaSociodemografica();
 
     if (historico) historico.textContent = "Selecione um paciente para visualizar o histórico.";
     return;
@@ -1768,6 +1769,7 @@ async function carregarProntuarioPaciente() {
     preencherCampo("prontuarioReavaliacao", prontuarioAtual?.reavaliacao || "");
     preencherCampo("prontuarioAlta", prontuarioAtual?.alta || "");
 
+    await carregarFichaSociodemografica(pacienteId);
     renderizarHistoricoProntuario();
     ajustarTodosCamposProntuario();
 
@@ -1794,6 +1796,25 @@ function ajustarAlturaProntuario(campo) {
 
 function ajustarTodosCamposProntuario() {
   document.querySelectorAll("#prontuario textarea").forEach(ajustarAlturaProntuario);
+}
+
+async function carregarFichaSociodemografica(pacienteId) {
+  limparFichaSociodemografica();
+  const { data, error } = await db.from("fichas_sociodemograficas")
+    .select("*").eq("paciente_id", pacienteId).maybeSingle();
+  if (error) throw error;
+  if (!data) return;
+  preencherCampo("socioEscolaridade", data.escolaridade || "");
+  preencherCampo("socioSituacaoProfissional", data.situacao_profissional || "");
+  preencherCampo("socioProfissao", data.profissao || "");
+  preencherCampo("socioEstadoCivil", data.estado_civil || "");
+  preencherCampo("socioComposicaoFamiliar", data.composicao_familiar || "");
+  preencherCampo("socioMoradia", data.moradia || "");
+}
+
+function limparFichaSociodemografica() {
+  ["socioEscolaridade", "socioSituacaoProfissional", "socioProfissao", "socioEstadoCivil", "socioComposicaoFamiliar", "socioMoradia"]
+    .forEach(id => preencherCampo(id, ""));
 }
 
 function preencherCampo(id, valor) {
@@ -1887,6 +1908,16 @@ async function salvarProntuario() {
     return;
   }
 
+  const dadosSociodemograficos = {
+    paciente_id: Number(pacienteId),
+    escolaridade: obterValor("socioEscolaridade") || null,
+    situacao_profissional: obterValor("socioSituacaoProfissional") || null,
+    profissao: obterValor("socioProfissao") || null,
+    estado_civil: obterValor("socioEstadoCivil") || null,
+    composicao_familiar: obterValor("socioComposicaoFamiliar") || null,
+    moradia: obterValor("socioMoradia") || null
+  };
+
   const dadosProntuario = {
     paciente_id: Number(pacienteId),
     anamnese: obterValor("prontuarioAnamnese") || null,
@@ -1915,6 +1946,11 @@ async function salvarProntuario() {
   if (mensagem) mensagem.textContent = "Salvando prontuário...";
 
   try {
+    const resultadoSocio = await db
+      .from("fichas_sociodemograficas")
+      .upsert(dadosSociodemograficos, { onConflict: "paciente_id" });
+    if (resultadoSocio.error) throw resultadoSocio.error;
+
     let resultadoPrincipal;
 
     if (prontuarioAtual && prontuarioAtual.id) {
