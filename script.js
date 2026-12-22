@@ -1856,13 +1856,20 @@ function openForm(tipo) {
       campo("data_nascimento", "date") +
       campo("email", "email") +
       campo("endereco") +
-      campo("profissao") +
       `<div class="field full cbo-field">
-        <label for="cboBusca">CBO — selecione a profissão na lista</label>
-        <select id="cboBusca" name="cbo">
-          <option value="">Carregando opções de CBO...</option>
+        <label for="cboBusca">Profissão — escolha na lista abaixo</label>
+        <select id="cboBusca" name="cbo_ocupacao" size="8">
+          <option value="">Carregando lista de profissões...</option>
         </select>
-        <small>Abra a lista e escolha a ocupação. A profissão será preenchida automaticamente.</small>
+        <small>A lista fica visível para selecionar sem precisar digitar.</small>
+      </div>
+      <div class="field">
+        <label for="profissaoSelecionada">Profissão</label>
+        <input id="profissaoSelecionada" name="profissao" readonly placeholder="Será preenchida pela seleção">
+      </div>
+      <div class="field">
+        <label for="codigoCBO">Código CBO</label>
+        <input id="codigoCBO" name="cbo" readonly placeholder="Será preenchido automaticamente">
       </div>` +
       campoSelect("tipo_atendimento", ["Individual", "Domiciliar", "Outro"]) +
       `<div class="field full"><label>Observações</label><input name="observacoes"></div>`;
@@ -1975,38 +1982,43 @@ function carregarTabelaCBO() {
 }
 
 function configurarBuscaCBO() {
-  const campoCBO = document.getElementById("cboBusca");
-  const campoProfissao = document.querySelector('#fields [name="profissao"]');
-  if (!campoCBO) return;
+  const listaProfissoes = document.getElementById("cboBusca");
+  const campoProfissao = document.getElementById("profissaoSelecionada");
+  const campoCodigo = document.getElementById("codigoCBO");
+  if (!listaProfissoes || !campoProfissao || !campoCodigo) return;
+
+  const codigoAnterior = campoCodigo.value;
 
   carregarTabelaCBO().then(dados => {
-    const valorAnterior = campoCBO.dataset.valorAnterior || campoCBO.value;
-    campoCBO.innerHTML = '<option value="">Selecione uma ocupação...</option>';
+    listaProfissoes.innerHTML = '<option value="">Selecione uma profissão...</option>';
 
-    dados.forEach(item => {
-      const opcao = document.createElement("option");
-      opcao.value = item.code;
-      opcao.textContent = item.code + " — " + item.title;
-      opcao.dataset.profissao = item.title;
-      campoCBO.appendChild(opcao);
-    });
+    dados
+      .slice()
+      .sort((a, b) => a.title.localeCompare(b.title, "pt-BR"))
+      .forEach(item => {
+        const opcao = document.createElement("option");
+        opcao.value = item.code;
+        opcao.textContent = item.title;
+        opcao.dataset.profissao = item.title;
+        listaProfissoes.appendChild(opcao);
+      });
 
-    if (valorAnterior) campoCBO.value = valorAnterior;
-    if (campoCBO.value && campoProfissao) {
-      const selecionada = campoCBO.options[campoCBO.selectedIndex];
+    if (codigoAnterior) {
+      listaProfissoes.value = codigoAnterior;
+      const selecionada = listaProfissoes.options[listaProfissoes.selectedIndex];
       if (selecionada && selecionada.dataset.profissao) {
         campoProfissao.value = selecionada.dataset.profissao;
+        campoCodigo.value = selecionada.value;
       }
     }
   }).catch(() => {
-    campoCBO.innerHTML = '<option value="">Não foi possível carregar as opções. Atualize a página.</option>';
+    listaProfissoes.innerHTML = '<option value="">Não foi possível carregar a lista. Atualize a página.</option>';
   });
 
-  campoCBO.addEventListener("change", function() {
+  listaProfissoes.addEventListener("change", function() {
     const selecionada = this.options[this.selectedIndex];
-    if (campoProfissao && selecionada && selecionada.dataset.profissao) {
-      campoProfissao.value = selecionada.dataset.profissao;
-    }
+    campoProfissao.value = selecionada?.dataset.profissao || "";
+    campoCodigo.value = selecionada?.value || "";
   });
 }
 
