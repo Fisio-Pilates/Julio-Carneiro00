@@ -23,6 +23,7 @@ let prontuariosSalvos = [];
 let tipoAtual = "";
 let agendamentoEditandoId = null;
 let alunoEditandoId = null;
+let pacienteEditandoId = null;
 
 let prontuarioAtual = null;
 let evolucoesAtuais = [];
@@ -394,41 +395,66 @@ function moeda(valor) {
 function renderizarPacientes() {
   const tbody = document.querySelector("#ptable tbody");
   const vazio = document.getElementById("patientEmpty");
-
+  const filtro = document.getElementById("filtroPacientes")?.value || "ativos";
   if (!tbody || !vazio) return;
-
   tbody.innerHTML = "";
-
-  pacientes.forEach(function(paciente) {
+  const lista = pacientes.filter(function(paciente) {
+    if (filtro === "arquivados") return paciente.ativo === false;
+    if (filtro === "todos") return true;
+    return paciente.ativo !== false;
+  });
+  lista.forEach(function(paciente) {
     const linha = document.createElement("tr");
-
+    const arquivado = paciente.ativo === false;
     linha.innerHTML = `
       <td>${esc(paciente.nome)}</td>
       <td>${esc(paciente.telefone || "—")}</td>
       <td>${esc(paciente.tipo_atendimento || "—")}</td>
-      <td>${paciente.ativo === false ? "Inativo" : "Ativo"}</td>
+      <td>${arquivado ? "Arquivado" : "Ativo"}</td>
       <td>
-        <button
-          type="button"
-          class="btn"
-          style="color:${paciente.ativo === false ? "#087443" : "#b42318"};"
-          data-status-paciente="${esc(paciente.id)}"
-        >
-          ${paciente.ativo === false ? "Reativar" : "Inativar"}
-        </button>
-      </td>
-    `;
-
-    const botaoStatus = linha.querySelector("[data-status-paciente]");
-
-    botaoStatus.addEventListener("click", function() {
-      alterarStatusPaciente(paciente.id);
-    });
-
+        <button type="button" class="btn secondary" data-editar-paciente="${esc(paciente.id)}">Editar</button>
+        <button type="button" class="btn" data-status-paciente="${esc(paciente.id)}">${arquivado ? "Reativar" : "Arquivar"}</button>
+        ${arquivado ? `<button type="button" class="btn secondary" data-excluir-paciente="${esc(paciente.id)}">Excluir</button>` : ""}
+      </td>`;
+    linha.querySelector("[data-editar-paciente]").addEventListener("click", () => editarPaciente(paciente.id));
+    linha.querySelector("[data-status-paciente]").addEventListener("click", () => alterarStatusPaciente(paciente.id));
+    const excluir = linha.querySelector("[data-excluir-paciente]");
+    if (excluir) excluir.addEventListener("click", () => excluirPaciente(paciente.id));
     tbody.appendChild(linha);
   });
+  vazio.textContent = filtro === "arquivados" ? "Nenhum paciente arquivado." : "Nenhum paciente cadastrado.";
+  vazio.hidden = lista.length > 0;
+}
 
-  vazio.hidden = pacientes.length > 0;
+function editarPaciente(id) {
+  if (!isAdmin) return alert("Somente o administrador pode editar pacientes.");
+  const paciente = pacientes.find(p => Number(p.id) === Number(id));
+  if (!paciente) return alert("Paciente não encontrado.");
+  pacienteEditandoId = paciente.id;
+  openForm("patient");
+  const campos = document.getElementById("fields");
+  ["nome","cpf","telefone","data_nascimento","email","endereco","profissao","cbo","tipo_atendimento","observacoes"].forEach(function(chave) {
+    const campoAtual = campos.querySelector('[name="' + chave + '"]');
+    if (campoAtual) campoAtual.value = paciente[chave] || "";
+  });
+  document.getElementById("formtitle").textContent = "Editar cadastro do paciente";
+}
+
+async function excluirPaciente(id) {
+  if (!isAdmin) return alert("Somente o administrador pode excluir pacientes.");
+  const paciente = pacientes.find(p => Number(p.id) === Number(id));
+  if (!paciente || paciente.ativo !== false) return;
+  const possuiAgenda = agendamentos.some(a => Number(a.paciente_id) === Number(id));
+  const possuiFrequencia = presencas.some(p => Number(p.paciente_id) === Number(id));
+  const possuiProntuario = prontuariosSalvos.some(p => Number(p.paciente_id) === Number(id));
+  if (possuiAgenda || possuiFrequencia || possuiProntuario) {
+    alert("Este paciente possui prontuário, agendamento ou frequência vinculados. Para preservar o histórico clínico, mantenha o cadastro arquivado em vez de excluir.");
+    return;
+  }
+  if (!confirm("Excluir definitivamente o cadastro arquivado de " + paciente.nome + "? Esta ação não pode ser desfeita.")) return;
+  const { error } = await db.from("pacientes_fisioterapia").delete().eq("id", id);
+  if (error) return alert("Não foi possível excluir: " + error.message);
+  await carregarTudo();
 }
 
 // ==========================================
@@ -1821,7 +1847,7 @@ function openForm(tipo) {
   campos.innerHTML = "";
 
   if (tipo === "patient") {
-    titulo.textContent = "Novo paciente de Fisioterapia";
+    titulo.textContent = pacienteEditandoId ? "Editar cadastro do paciente" : "Novo paciente de Fisioterapia";
 
     campos.innerHTML =
       campo("nome", "text", true) +
@@ -1923,6 +1949,7 @@ function closeForm() {
   tipoAtual = "";
   agendamentoEditandoId = null;
   alunoEditandoId = null;
+  pacienteEditandoId = null;
 }
 
 // ==========================================
@@ -1950,19 +1977,19 @@ async function salvarFormulario(event) {
     let resultado;
 
     if (tipoAtual === "patient") {
-      resultado = await db.from("pacientes_fisioterapia").insert({
-        nome: dados.nome,
-        cpf: dados.cpf || null,
-        telefone: dados.telefone || null,
-        data_nascimento: dados.data_nascimento || null,
-        email: dados.email || null,
-        endereco: dados.endereco || null,
-        profissao: dados.profissao || null,
-        cbo: dados.cbo || null,
-        tipo_atendimento: dados.tipo_atendimento || null,
-        observacoes: dados.observacoes || null,
-        ativo: true
-      });
+      const registroPaciente = {
+        nome: dados.nome, cpf: dados.cpf || null, telefone: dados.telefone || null,
+        data_nascimento: dados.data_nascimento || null, email: dados.email || null,
+        endereco: dados.endereco || null, profissao: dados.profissao || null,
+        cbo: dados.cbo || null, tipo_atendimento: dados.tipo_atendimento || null,
+        observacoes: dados.observacoes || null
+      };
+      if (pacienteEditandoId !== null) {
+        if (!isAdmin) throw new Error("Somente o administrador pode editar pacientes.");
+        resultado = await db.from("pacientes_fisioterapia").update(registroPaciente).eq("id", pacienteEditandoId);
+      } else {
+        resultado = await db.from("pacientes_fisioterapia").insert({...registroPaciente, ativo: true});
+      }
     }
 
     if (tipoAtual === "student") {
@@ -2059,7 +2086,7 @@ async function salvarFormulario(event) {
 
     if (resultado && resultado.error) throw resultado.error;
 
-    alert((tipoAtual === "appointment" && agendamentoEditandoId !== null) || (tipoAtual === "student" && alunoEditandoId !== null)
+    alert((tipoAtual === "appointment" && agendamentoEditandoId !== null) || (tipoAtual === "student" && alunoEditandoId !== null) || (tipoAtual === "patient" && pacienteEditandoId !== null)
       ? "Registro atualizado com sucesso!"
       : "Registro salvo com sucesso!");
 
