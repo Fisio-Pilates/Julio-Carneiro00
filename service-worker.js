@@ -1,4 +1,4 @@
-const CACHE_NAME = "Julio-carneiro-app-v50";
+const CACHE_NAME = "Julio-carneiro-app-v51";
 
 const FILES_TO_CACHE = [
   "./",
@@ -9,6 +9,7 @@ const FILES_TO_CACHE = [
   "./cbo.json",
   "./logo-jc.svg",
   "./logo-julio.png",
+  "./logo-original-branca.webp",
   "./logo-julio.svg",
   "./icons/icon-192.svg",
   "./icons/icon-192.png",
