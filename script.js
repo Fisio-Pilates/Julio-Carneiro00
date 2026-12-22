@@ -143,7 +143,7 @@ async function carregarPerfilUsuario() {
 
 function podeAcessarPagina(pagina) {
   if (isAdmin) return true;
-  return ["pilates", "agenda", "comunicacao"].includes(pagina);
+  return ["pilates", "prontuario-pilates", "agenda", "comunicacao"].includes(pagina);
 }
 
 function aplicarPermissoesInterface() {
@@ -161,7 +161,7 @@ function aplicarPermissoesInterface() {
   });
 
   document.querySelectorAll(".page").forEach(function(pagina) {
-    const permitido = isAdmin || ["pilates", "agenda", "comunicacao"].includes(pagina.id);
+    const permitido = isAdmin || ["pilates", "prontuario-pilates", "agenda", "comunicacao"].includes(pagina.id);
     pagina.hidden = !permitido;
     pagina.classList.toggle("active", isAdmin ? pagina.id === "inicial" : pagina.id === "pilates");
   });
@@ -276,6 +276,10 @@ document.querySelectorAll(".nav button[data-page]").forEach(function(botao) {
 
     if (paginaNome === "prontuario") {
       carregarProntuarioPacientes();
+    }
+
+    if (paginaNome === "prontuario-pilates") {
+      renderizarListaProntuariosPilates();
     }
 
     if (paginaNome === "relatorios") {
@@ -437,6 +441,7 @@ async function carregarAlunos() {
 
   alunos = data || [];
   renderizarAlunos();
+  renderizarListaProntuariosPilates();
   atualizarSeletorAnexosPilates();
 }
 
@@ -696,6 +701,33 @@ function renderizarAlunos() {
   });
   vazio.textContent = filtro === "arquivados" ? "Nenhum aluno arquivado." : "Nenhum aluno cadastrado.";
   vazio.hidden = lista.length > 0;
+}
+
+
+function renderizarListaProntuariosPilates(filtroTexto = "") {
+  const tbody = document.querySelector("#prontuariosPilatesTable tbody");
+  const vazio = document.getElementById("prontuariosPilatesEmpty");
+  if (!tbody || !vazio) return;
+  const termo = String(filtroTexto || "").trim().toLocaleLowerCase("pt-BR");
+  const lista = alunos.filter(aluno => !termo || String(aluno.nome || "").toLocaleLowerCase("pt-BR").includes(termo));
+  tbody.innerHTML = "";
+  lista.forEach(aluno => {
+    const linha = document.createElement("tr");
+    linha.innerHTML = `
+      <td>${esc(aluno.nome)}</td>
+      <td>${esc(aluno.plano || "—")}</td>
+      <td>${esc(aluno.turma || "—")}</td>
+      <td>${aluno.ativo === false ? "Arquivado" : "Ativo"}</td>
+      <td><button type="button" class="btn" data-abrir-prontuario-pilates="${esc(aluno.id)}">Abrir prontuário</button></td>`;
+    linha.querySelector("[data-abrir-prontuario-pilates]").addEventListener("click", () => abrirFichaPilates(aluno.id));
+    tbody.appendChild(linha);
+  });
+  vazio.textContent = termo ? "Nenhum aluno encontrado." : "Nenhum aluno de Pilates cadastrado.";
+  vazio.hidden = lista.length > 0;
+}
+
+function filtrarListaProntuariosPilates(valor) {
+  renderizarListaProntuariosPilates(valor);
 }
 
 function editarAluno(id) {
