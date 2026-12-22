@@ -684,9 +684,9 @@ function renderizarAlunos() {
       <td>${esc(aluno.nome)}</td><td>${esc(aluno.plano || "—")}</td>
       <td>${esc(aluno.turma || "—")}</td><td>${arquivado ? "Arquivado" : "Ativo"}</td>
       <td><button type="button" class="btn secondary" data-editar-aluno="${esc(aluno.id)}">Editar</button>
-      <button type="button" class="btn" data-ficha-aluno="${esc(aluno.id)}">Ficha / avaliação</button>
+      <button type="button" class="btn" data-ficha-aluno="${esc(aluno.id)}">Prontuário Pilates</button>
       <button type="button" class="btn" data-arquivar-aluno="${esc(aluno.id)}">${arquivado ? "Reativar" : "Arquivar"}</button>
-      ${arquivado ? `<button type="button" class="btn secondary" data-excluir-aluno="${esc(aluno.id)}">Excluir</button>` : ""}</td>`;
+      <button type="button" class="btn secondary" data-excluir-aluno="${esc(aluno.id)}">Excluir</button></td>`;
     linha.querySelector("[data-editar-aluno]").addEventListener("click", () => editarAluno(aluno.id));
     linha.querySelector("[data-ficha-aluno]").addEventListener("click", () => abrirFichaPilates(aluno.id));
     linha.querySelector("[data-arquivar-aluno]").addEventListener("click", () => alterarArquivoAluno(aluno.id));
@@ -840,24 +840,22 @@ async function alterarArquivoAluno(id) {
   if (!aluno) return;
   const novoStatus = aluno.ativo === false;
   if (!confirm((novoStatus ? "Reativar" : "Arquivar") + " o aluno " + aluno.nome + "?")) return;
-  let consulta = db.from("alunos_pilates").update({ ativo: novoStatus }).eq("id", id);
-  if (!isAdmin) consulta = consulta.eq("created_by", usuarioAtual.id);
-  const { error } = await consulta;
+  const { error } = await db.from("alunos_pilates").update({ ativo: novoStatus }).eq("id", id);
   if (error) return alert("Não foi possível alterar o aluno: " + error.message);
   await carregarTudo();
 }
 
 async function excluirAluno(id) {
   const aluno = alunos.find(a => Number(a.id) === Number(id));
-  if (!aluno || aluno.ativo !== false) return;
-  if (agendamentos.some(a => Number(a.aluno_id) === Number(id)) || presencas.some(p => Number(p.aluno_id) === Number(id))) {
-    alert("Este aluno possui agendamentos ou frequências vinculados. Para preservar o histórico, mantenha-o arquivado em vez de excluir.");
+  if (!aluno) return;
+  const possuiHistorico = agendamentos.some(a => Number(a.aluno_id) === Number(id)) ||
+    presencas.some(p => Number(p.aluno_id) === Number(id));
+  if (possuiHistorico) {
+    alert("Este aluno possui agendamentos ou frequências vinculados. Para preservar o histórico, arquive-o. A exclusão definitiva fica bloqueada.");
     return;
   }
-  if (!confirm("Excluir definitivamente o cadastro arquivado de " + aluno.nome + "? Esta ação não pode ser desfeita.")) return;
-  let consulta = db.from("alunos_pilates").delete().eq("id", id);
-  if (!isAdmin) consulta = consulta.eq("created_by", usuarioAtual.id);
-  const { error } = await consulta;
+  if (!confirm("Excluir definitivamente o cadastro de " + aluno.nome + "? Esta ação não pode ser desfeita.")) return;
+  const { error } = await db.from("alunos_pilates").delete().eq("id", id);
   if (error) return alert("Não foi possível excluir: " + error.message);
   await carregarTudo();
 }
