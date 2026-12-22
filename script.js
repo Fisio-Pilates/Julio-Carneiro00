@@ -1857,9 +1857,16 @@ function openForm(tipo) {
       campo("email", "email") +
       campo("endereco") +
       campo("profissao") +
-      campo("cbo") +
+      `<div class="field full cbo-field">
+        <label for="cboBusca">CBO — Classificação Brasileira de Ocupações</label>
+        <input id="cboBusca" name="cbo" type="text" inputmode="text" autocomplete="off" placeholder="Digite o nome da profissão ou o código CBO">
+        <div id="cboSugestoes" class="cbo-sugestoes" hidden></div>
+        <small>Selecione uma ocupação da lista para preencher o código e a profissão.</small>
+      </div>`;
       campoSelect("tipo_atendimento", ["Individual", "Domiciliar", "Outro"]) +
       `<div class="field full"><label>Observações</label><input name="observacoes"></div>`;
+
+    configurarBuscaCBO();
   }
 
   if (tipo === "student") {
@@ -1940,6 +1947,68 @@ function openForm(tipo) {
   }
 
   document.getElementById("formback").classList.add("show");
+}
+
+
+let tabelaCBO = [];
+
+fetch("./cbo.json")
+  .then(resposta => {
+    if (!resposta.ok) throw new Error("Não foi possível carregar a tabela CBO.");
+    return resposta.json();
+  })
+  .then(dados => { tabelaCBO = dados; })
+  .catch(erro => console.error("Tabela CBO:", erro));
+
+function configurarBuscaCBO() {
+  const campoCBO = document.getElementById("cboBusca");
+  const lista = document.getElementById("cboSugestoes");
+  const campoProfissao = document.querySelector('#fields [name="profissao"]');
+  if (!campoCBO || !lista) return;
+
+  campoCBO.addEventListener("input", function() {
+    const termo = this.value.trim().toLocaleLowerCase("pt-BR");
+    lista.innerHTML = "";
+    if (termo.length < 2 || !tabelaCBO.length) {
+      lista.hidden = true;
+      return;
+    }
+
+    const encontrados = tabelaCBO.filter(item =>
+      item.code.toLowerCase().includes(termo) ||
+      item.title.toLocaleLowerCase("pt-BR").includes(termo)
+    ).slice(0, 12);
+
+    if (!encontrados.length) {
+      lista.innerHTML = '<div class="cbo-semresultado">Nenhuma ocupação encontrada. Confira o nome ou código.</div>';
+      lista.hidden = false;
+      return;
+    }
+
+    encontrados.forEach(item => {
+      const opcao = document.createElement("button");
+      opcao.type = "button";
+      opcao.className = "cbo-opcao";
+      opcao.textContent = item.code + " — " + item.title;
+      opcao.addEventListener("click", function() {
+        campoCBO.value = item.code;
+        if (campoProfissao) campoProfissao.value = item.title;
+        lista.hidden = true;
+      });
+      lista.appendChild(opcao);
+    });
+    lista.hidden = false;
+  });
+
+  campoCBO.addEventListener("focus", function() {
+    if (this.value.trim().length >= 2) {
+      this.dispatchEvent(new Event("input"));
+    }
+  });
+
+  document.addEventListener("click", function(event) {
+    if (!event.target.closest(".cbo-field")) lista.hidden = true;
+  }, { once: true });
 }
 
 function closeForm() {
