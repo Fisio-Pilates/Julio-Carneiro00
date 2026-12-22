@@ -799,92 +799,102 @@ function editarAluno(id) {
 let alunoFichaPilatesAtual = null;
 let fichaPilatesAtualId = null;
 
+const CAMPOS_FICHA_PILATES = [
+  "nomeCompleto","telefone","celular","idade","dataNascimento","ocupacao","peso","altura","sexo","estadoCivil","escolaridade","cor","dominancia",
+  "diagnosticoMedico","diagnosticoCinetico","anamnese","queixa","principal","hda","tipoDiabetes","qualCirurgia","historicoFamiliar","experienciaPilates","atividadeFisica",
+  "escoliose","lungTest","apoioUnilateral","observacoes","objetivos",
+  "movCervical0","movCervical1","movCervical2","movCervical3","movCervical4","movCervical5",
+  "movToraco0","movToraco1","movToraco2","movToraco3","movToraco4","movToraco5",
+  "obsTeste0","obsTeste1","obsTeste2","obsTeste3","obsTeste4","obsTestePos0","obsTestePos1"
+];
+const GRUPOS_FICHA_PILATES = ["antecedentes","cabeca","ombros","escapulas","coluna","pelve","membrosInferiores","equilibrio"];
+function coletarDadosFichaPilates() {
+  const dados = {};
+  CAMPOS_FICHA_PILATES.forEach(id => { const el=document.querySelector('[data-ficha="'+id+'"]'); dados[id]=el ? el.value : ""; });
+  GRUPOS_FICHA_PILATES.forEach(grupo => { dados[grupo]=Array.from(document.querySelectorAll('[data-ficha-check="'+grupo+'"]:checked')).map(el=>el.value); });
+  ["teste0","teste1","teste2","teste3","teste4","testePos0","testePos1"].forEach(grupo => { const el=document.querySelector('[data-ficha-radio="'+grupo+'"]:checked'); dados[grupo]=el?el.value:""; });
+  return dados;
+}
+function preencherDadosFichaPilates(dados) {
+  CAMPOS_FICHA_PILATES.forEach(id => { const el=document.querySelector('[data-ficha="'+id+'"]'); if(el) el.value=dados?.[id]??""; });
+  GRUPOS_FICHA_PILATES.forEach(grupo => document.querySelectorAll('[data-ficha-check="'+grupo+'"]').forEach(el=>el.checked=Array.isArray(dados?.[grupo])&&dados[grupo].includes(el.value)));
+  ["teste0","teste1","teste2","teste3","teste4","testePos0","testePos1"].forEach(grupo => document.querySelectorAll('[data-ficha-radio="'+grupo+'"]').forEach(el=>el.checked=dados?.[grupo]===el.value));
+}
+function limparFormularioFichaPilates(){ preencherDadosFichaPilates({}); }
 async function abrirFichaPilates(alunoId) {
   const aluno = alunos.find(a => String(a.id) === String(alunoId));
   if (!aluno) return alert("Aluno não encontrado.");
   if (!isAdmin && !mariaPodeGerenciarTodosAlunosPilates() && aluno.created_by !== usuarioAtual.id) return alert("Você só pode acessar a ficha dos alunos que cadastrou.");
-  alunoFichaPilatesAtual = aluno;
-  fichaPilatesAtualId = null;
-  document.getElementById("fichaPilatesAlunoNome").textContent = aluno.nome;
-  ["Queixa","Historico","Avaliacao","Objetivos","Observacoes","Subjetivo","Objetivo","AvaliacaoSOAP","Conduta","Reavaliacao","Alta"].forEach(k => { const el=document.getElementById("fichaPilates"+k); if(el) el.value=""; });
-  document.getElementById("fichaPilatesArquivos").value = "";
-  document.getElementById("fichaPilatesArquivosSelecionados").textContent = "";
-  document.getElementById("fichaPilatesMensagem").textContent = "";
-  document.getElementById("fichaPilatesAnexos").textContent = "Carregando anexos...";
-  document.getElementById("fichaPilatesOverlay").hidden = false;
-  const {data,error} = await db.from("fichas_avaliacao_pilates").select("*").eq("aluno_id",aluno.id).maybeSingle();
-  if (error) {
-    document.getElementById("fichaPilatesMensagem").textContent = "A ficha ainda não está configurada no Supabase. Execute o arquivo SQL de configuração.";
-    document.getElementById("fichaPilatesAnexos").textContent = "Não foi possível carregar os anexos.";
-    console.error(error); return;
-  }
-  if (data) {
-    fichaPilatesAtualId = data.id;
-    document.getElementById("fichaPilatesQueixa").value = data.queixa || "";
-    document.getElementById("fichaPilatesHistorico").value = data.historico || "";
-    document.getElementById("fichaPilatesAvaliacao").value = data.avaliacao || "";
-    document.getElementById("fichaPilatesObjetivos").value = data.objetivos || "";
-    document.getElementById("fichaPilatesObservacoes").value = data.observacoes || "";
-    document.getElementById("fichaPilatesSubjetivo").value = data.evolucao_subjetiva || "";
-    document.getElementById("fichaPilatesObjetivo").value = data.evolucao_objetiva || "";
-    document.getElementById("fichaPilatesAvaliacaoSOAP").value = data.evolucao_avaliacao || "";
-    document.getElementById("fichaPilatesConduta").value = data.evolucao_plano || "";
-    document.getElementById("fichaPilatesReavaliacao").value = data.reavaliacao || "";
-    document.getElementById("fichaPilatesAlta").value = data.encerramento || "";
+  alunoFichaPilatesAtual=aluno; fichaPilatesAtualId=null;
+  document.getElementById("fichaPilatesAlunoNome").textContent=aluno.nome;
+  limparFormularioFichaPilates();
+  document.getElementById("fichaPilatesArquivos").value="";
+  document.getElementById("fichaPilatesArquivosSelecionados").textContent="";
+  document.getElementById("fichaPilatesMensagem").textContent="";
+  document.getElementById("fichaPilatesAnexos").textContent="Carregando anexos...";
+  document.getElementById("fichaPilatesOverlay").hidden=false;
+  const {data,error}=await db.from("fichas_avaliacao_pilates").select("*").eq("aluno_id",aluno.id).maybeSingle();
+  if(error){document.getElementById("fichaPilatesMensagem").textContent="Não foi possível carregar a avaliação: "+error.message;document.getElementById("fichaPilatesAnexos").textContent="Não foi possível carregar os anexos.";console.error(error);return;}
+  if(data){
+    fichaPilatesAtualId=data.id;
+    let dados=null;
+    try { const bruto=data.avaliacao||""; const parsed=JSON.parse(bruto); if(parsed&&parsed.tipo==="avaliacao-funcional-pilates-solo-v1") dados=parsed.dados; } catch(_){}
+    if(dados) preencherDadosFichaPilates(dados);
+    else {
+      const legado={queixa:data.queixa||"",anamnese:data.historico||"",diagnosticoCinetico:data.avaliacao||"",objetivos:data.objetivos||"",observacoes:data.observacoes||""};
+      preencherDadosFichaPilates(legado);
+      if(data.evolucao_subjetiva||data.evolucao_objetiva||data.evolucao_avaliacao||data.evolucao_plano||data.reavaliacao||data.encerramento) {
+        document.getElementById("fichaPilatesMensagem").textContent="Esta ficha tinha informações no modelo anterior. Os dados antigos foram preservados no cadastro; confira a avaliação nova e salve quando terminar.";
+      }
+    }
   }
   await carregarAnexosFichaPilates();
 }
-
-function fecharFichaPilates() {
-  document.getElementById("fichaPilatesOverlay").hidden = true;
-  alunoFichaPilatesAtual = null; fichaPilatesAtualId = null;
-}
-
-document.addEventListener("change", function(event) {
-  if (event.target?.id !== "fichaPilatesArquivos") return;
-  const arquivos = Array.from(event.target.files || []);
-  const invalidos = arquivos.filter(f => f.size > 10 * 1024 * 1024);
-  if (invalidos.length) {
-    alert("Cada arquivo deve ter no máximo 10 MB: " + invalidos.map(f => f.name).join(", "));
-    event.target.value = ""; document.getElementById("fichaPilatesArquivosSelecionados").textContent = ""; return;
-  }
-  document.getElementById("fichaPilatesArquivosSelecionados").textContent = arquivos.map(f => f.name).join(" • ");
+function fecharFichaPilates(){document.getElementById("fichaPilatesOverlay").hidden=true;alunoFichaPilatesAtual=null;fichaPilatesAtualId=null;}
+document.addEventListener("change",function(event){
+  if(event.target?.id!=="fichaPilatesArquivos")return;
+  const arquivos=Array.from(event.target.files||[]),invalidos=arquivos.filter(f=>f.size>10*1024*1024);
+  if(invalidos.length){alert("Cada arquivo deve ter no máximo 10 MB: "+invalidos.map(f=>f.name).join(", "));event.target.value="";document.getElementById("fichaPilatesArquivosSelecionados").textContent="";return;}
+  document.getElementById("fichaPilatesArquivosSelecionados").textContent=arquivos.map(f=>f.name).join(" • ");
 });
-
-async function salvarFichaPilates() {
-  if (!alunoFichaPilatesAtual) return;
-  if (!isAdmin && !mariaPodeGerenciarTodosAlunosPilates() && alunoFichaPilatesAtual.created_by !== usuarioAtual.id) return alert("Sem permissão para editar esta ficha.");
-  const botao = document.getElementById("salvarFichaPilatesBtn");
-  const mensagem = document.getElementById("fichaPilatesMensagem");
-  botao.disabled = true; mensagem.textContent = "Salvando ficha...";
-  try {
-    const registro = {
-      aluno_id: alunoFichaPilatesAtual.id,
-      queixa: document.getElementById("fichaPilatesQueixa").value.trim() || null,
-      historico: document.getElementById("fichaPilatesHistorico").value.trim() || null,
-      avaliacao: document.getElementById("fichaPilatesAvaliacao").value.trim() || null,
-      objetivos: document.getElementById("fichaPilatesObjetivos").value.trim() || null,
-      observacoes: document.getElementById("fichaPilatesObservacoes").value.trim() || null,
-      evolucao_subjetiva: document.getElementById("fichaPilatesSubjetivo").value.trim() || null,
-      evolucao_objetiva: document.getElementById("fichaPilatesObjetivo").value.trim() || null,
-      evolucao_avaliacao: document.getElementById("fichaPilatesAvaliacaoSOAP").value.trim() || null,
-      evolucao_plano: document.getElementById("fichaPilatesConduta").value.trim() || null,
-      reavaliacao: document.getElementById("fichaPilatesReavaliacao").value.trim() || null,
-      encerramento: document.getElementById("fichaPilatesAlta").value.trim() || null,
-      created_by: alunoFichaPilatesAtual.created_by || usuarioAtual.id,
-      updated_by: usuarioAtual.id, updated_at: new Date().toISOString()
-    };
-    const {data,error} = await db.from("fichas_avaliacao_pilates").upsert(registro,{onConflict:"aluno_id"}).select("id").single();
-    if (error) throw error;
-    fichaPilatesAtualId = data.id;
-    mensagem.textContent = "Ficha salva. Enviando anexos...";
+async function salvarFichaPilates(){
+  if(!alunoFichaPilatesAtual)return;
+  if(!isAdmin&&!mariaPodeGerenciarTodosAlunosPilates()&&alunoFichaPilatesAtual.created_by!==usuarioAtual.id)return alert("Sem permissão para editar esta ficha.");
+  const botao=document.getElementById("salvarFichaPilatesBtn"),mensagem=document.getElementById("fichaPilatesMensagem");
+  botao.disabled=true;mensagem.textContent="Salvando avaliação...";
+  try{
+    const {data:existente,error:erroBusca}=await db.from("fichas_avaliacao_pilates").select("*").eq("aluno_id",alunoFichaPilatesAtual.id).maybeSingle();
+    if(erroBusca)throw erroBusca;
+    const registro={...(existente||{}),aluno_id:alunoFichaPilatesAtual.id,avaliacao:JSON.stringify({tipo:"avaliacao-funcional-pilates-solo-v1",dados:coletarDadosFichaPilates()}),created_by:existente?.created_by||alunoFichaPilatesAtual.created_by||usuarioAtual.id,updated_by:usuarioAtual.id,updated_at:new Date().toISOString()};
+    const {data,error}=await db.from("fichas_avaliacao_pilates").upsert(registro,{onConflict:"aluno_id"}).select("id").single();
+    if(error)throw error;
+    fichaPilatesAtualId=data.id;
+    mensagem.textContent="Avaliação salva. Enviando anexos...";
     await enviarAnexosFichaPilates();
-    mensagem.textContent = "Ficha e anexos salvos com sucesso.";
+    mensagem.textContent="Avaliação e anexos salvos com sucesso.";
     await carregarAnexosFichaPilates();
-  } catch (e) {
-    console.error("Erro ao salvar ficha Pilates:",e);
-    mensagem.textContent = "Não foi possível salvar: " + (e.message || "verifique a configuração do Supabase.");
-  } finally { botao.disabled = false; }
+  }catch(e){console.error("Erro ao salvar avaliação Pilates:",e);mensagem.textContent="Não foi possível salvar: "+(e.message||"verifique a configuração do Supabase.");}
+  finally{botao.disabled=false;}
+}
+async function imprimirFichaPilates(){
+  if(!alunoFichaPilatesAtual)return alert("Selecione um aluno.");
+  const dados=coletarDadosFichaPilates();
+  const labels={
+    nomeCompleto:"Nome completo",telefone:"Telefone",celular:"Celular",idade:"Idade",dataNascimento:"Data de nascimento",ocupacao:"Ocupação",peso:"Peso (kg)",altura:"Altura (m)",sexo:"Sexo",estadoCivil:"Estado civil",escolaridade:"Escolaridade",cor:"Cor",dominancia:"Dominância",
+    diagnosticoMedico:"Diagnóstico médico",diagnosticoCinetico:"Diagnóstico cinético-funcional",anamnese:"Anamnese",queixa:"Queixa",principal:"Principal",hda:"HDA",tipoDiabetes:"Tipo de diabetes",qualCirurgia:"Cirurgia — qual?",historicoFamiliar:"Histórico familiar",experienciaPilates:"Já praticou Pilates? Por quanto tempo?",atividadeFisica:"Pratica atividade física? Qual?",escoliose:"Escoliose",lungTest:"Lung test (cm)",apoioUnilateral:"Apoio unilateral",observacoes:"Observações",objetivos:"Objetivos"
+  };
+  const escPrint=v=>esc(String(v||"Não informado")).replace(/\n/g,"<br>");
+  const grupoLabels={antecedentes:"Antecedentes pessoais e doenças associadas",cabeca:"Cabeça",ombros:"Ombros",escapulas:"Escápulas",coluna:"Coluna vertebral",pelve:"Pelve",membrosInferiores:"Membros inferiores",equilibrio:"Equilíbrio"};
+  let blocos="";
+  Object.entries(labels).forEach(([k,l])=>blocos+=`<p><b>${l}:</b> ${escPrint(dados[k])}</p>`);
+  Object.entries(grupoLabels).forEach(([k,l])=>blocos+=`<p><b>${l}:</b> ${escPrint((dados[k]||[]).join(", "))}</p>`);
+  ["Flexão","Extensão","Inclinação à direita","Inclinação à esquerda","Rotação à direita","Rotação à esquerda"].forEach((m,i)=>blocos+=`<p><b>${m}:</b> Cervical — ${escPrint(dados["movCervical"+i])}; Toracolombar — ${escPrint(dados["movToraco"+i])}</p>`);
+  ["Agachamento","Flexão de braço","Roll up","Cisne","Alongamento sentado"].forEach((m,i)=>blocos+=`<p><b>${m}:</b> ${escPrint(dados["teste"+i])}<br>${escPrint(dados["obsTeste"+i])}</p>`);
+  ["Step down","Discinese escapular"].forEach((m,i)=>blocos+=`<p><b>${m}:</b> ${escPrint(dados["testePos"+i])}<br>${escPrint(dados["obsTestePos"+i])}</p>`);
+  const janela=window.open("","_blank");if(!janela)return alert("Permita pop-ups para imprimir a avaliação.");
+  const logoUrl=new URL("logo-julio.svg",window.location.href).href;
+  janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Avaliação Funcional Pilates Solo — ${esc(alunoFichaPilatesAtual.nome)}</title><style>*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#263532;max-width:900px;margin:25px auto;padding:0 22px;line-height:1.45}.letterhead{display:flex;align-items:center;gap:18px;border-bottom:3px solid #14594f;padding:0 0 15px;margin-bottom:20px}.letterhead img{width:88px;height:88px;object-fit:contain;background:#00665c;padding:7px;border-radius:10px}.letterhead h1{margin:0;color:#14594f;font-size:22px}.letterhead p{margin:3px 0}.title{margin:20px 0;color:#14594f;text-align:center;font-size:18px}section{border:1px solid #dce5e1;border-radius:7px;padding:12px;margin:12px 0}section h2{font-size:14px;color:#14594f;margin:0 0 9px;border-bottom:1px solid #dce5e1;padding-bottom:6px}p{margin:5px 0;white-space:normal}.signature{text-align:center;margin:45px auto 15px}@page{size:A4;margin:14mm}@media print{body{margin:0;max-width:none;padding:0}section{break-inside:avoid}}</style></head><body><header class="letterhead"><img src="${logoUrl}" alt="Logo JULIO CARNEIRO"><div><h1>JULIO CARNEIRO</h1><p><b>FISIOTERAPIA E STUDIO PILATES</b></p><p>BR 230 - Km 90 – Boqueirão de Gurinhém PB</p><p>Cel.: (83) 98197-0099 / e-mail: julliussouza@gmail.com</p><p>Instagram: @juliocarneiro_fisio</p></div></header><h1 class="title">AVALIAÇÃO FUNCIONAL PILATES SOLO</h1><p><b>Aluno:</b> ${esc(alunoFichaPilatesAtual.nome)}</p><section><h2>Identificação, história e avaliação</h2>${blocos}</section><div class="signature">____________________________________________________<br>FISIOTERAPEUTA</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+  janela.document.close();
 }
 
 async function enviarAnexosFichaPilates() {
