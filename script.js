@@ -156,7 +156,14 @@ function aplicarPermissoesInterface() {
   });
 
   document.querySelectorAll(".page").forEach(function(pagina) {
+    const permitido = isAdmin || ["pilates", "agenda", "comunicacao"].includes(pagina.id);
+    pagina.hidden = !permitido;
     pagina.classList.toggle("active", isAdmin ? pagina.id === "inicial" : pagina.id === "pilates");
+  });
+
+  const textosMarca = document.querySelectorAll(".brand p");
+  textosMarca.forEach(function(texto) {
+    texto.innerHTML = isAdmin ? "FISIOTERAPIA E<br>STUDIO PILATES" : "STUDIO PILATES";
   });
 
   const navInicial = document.querySelector('.nav button[data-page="inicial"]');
