@@ -747,3 +747,20 @@ textarea:focus { border-color:var(--blue); }
   color: var(--muted);
   font-size: 12px;
 }
+
+
+/* Prontuário clínico: exibe todo o conteúdo dos campos sem rolagem interna */
+#prontuario textarea {
+  min-height: 90px;
+  height: auto;
+  max-height: none;
+  overflow-y: hidden;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#prontuario .item p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
