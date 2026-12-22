@@ -41,3 +41,52 @@ WITH CHECK (
   lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
   OR created_by = auth.uid()
 );
+
+-- Impede que colaboradoras consultem agenda e frequências de alunos de outras contas.
+DROP POLICY IF EXISTS "agenda_pilates_dono_ou_admin" ON public.agendamentos;
+CREATE POLICY "agenda_pilates_dono_ou_admin"
+ON public.agendamentos AS RESTRICTIVE FOR ALL TO authenticated
+USING (
+  lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
+  OR (
+    modalidade = 'Pilates' AND aluno_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM public.alunos_pilates a
+      WHERE a.id = agendamentos.aluno_id AND a.created_by = auth.uid()
+    )
+  )
+)
+WITH CHECK (
+  lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
+  OR (
+    modalidade = 'Pilates' AND aluno_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM public.alunos_pilates a
+      WHERE a.id = agendamentos.aluno_id AND a.created_by = auth.uid()
+    )
+  )
+);
+
+DROP POLICY IF EXISTS "frequencias_pilates_dono_ou_admin" ON public.controle_presencas;
+CREATE POLICY "frequencias_pilates_dono_ou_admin"
+ON public.controle_presencas AS RESTRICTIVE FOR ALL TO authenticated
+USING (
+  lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
+  OR (
+    modalidade = 'Pilates' AND aluno_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM public.alunos_pilates a
+      WHERE a.id = controle_presencas.aluno_id AND a.created_by = auth.uid()
+    )
+  )
+)
+WITH CHECK (
+  lower(coalesce(auth.jwt() ->> 'email', '')) = 'julliussouza@gmail.com'
+  OR (
+    modalidade = 'Pilates' AND aluno_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM public.alunos_pilates a
+      WHERE a.id = controle_presencas.aluno_id AND a.created_by = auth.uid()
+    )
+  )
+);
