@@ -477,6 +477,34 @@
         <div class="empty" id="studentEmpty">Nenhum aluno cadastrado.</div>
       </div>
 
+      <div class="panel" id="anexosPilatesPainel">
+        <div class="panel-head">
+          <div>
+            <h3>Anexos das avaliações de Pilates</h3>
+            <p>Selecione o aluno para enviar fotos da ficha em papel, PDFs ou documentos Word e consultar os arquivos já guardados.</p>
+          </div>
+        </div>
+        <div class="fields">
+          <div class="field full">
+            <label for="alunoAnexosPilatesSelect">Aluno</label>
+            <select id="alunoAnexosPilatesSelect" onchange="carregarAnexosPainelPilates()">
+              <option value="">Selecione um aluno</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="arquivosPainelPilates">Fotos e documentos (máximo de 10 MB por arquivo)</label>
+            <input id="arquivosPainelPilates" type="file" accept="image/*,.pdf,.doc,.docx" multiple capture="environment">
+            <small id="arquivosPainelPilatesSelecionados">Você pode tirar uma foto pelo celular ou escolher arquivos do dispositivo.</small>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;">
+          <button type="button" class="btn" id="enviarArquivosPainelPilatesBtn" onclick="enviarArquivosPainelPilates()">Enviar anexos</button>
+          <span id="mensagemAnexosPainelPilates" role="status"></span>
+        </div>
+        <h4 style="margin:18px 0 8px;">Histórico de anexos do aluno</h4>
+        <div id="historicoAnexosPainelPilates" class="empty">Selecione um aluno para consultar os anexos.</div>
+      </div>
+
       <div class="panel" id="frequenciaPilates">
 
         <div class="panel-head">
