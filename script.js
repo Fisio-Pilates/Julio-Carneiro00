@@ -2356,13 +2356,14 @@ function openForm(tipo) {
       campo("email", "email") +
       campo("endereco") +
       `<div class="field full cbo-field">
-        <label for="cboFiltro">Buscar profissão</label>
-        <input id="cboFiltro" type="search" placeholder="Digite o nome da profissão para filtrar..." autocomplete="off">
-        <label for="cboBusca">Ou escolha na lista completa abaixo</label>
-        <select id="cboBusca" name="cbo_ocupacao" size="8">
-          <option value="">Carregando lista de profissões...</option>
-        </select>
-        <small>Você pode digitar para localizar mais rápido ou escolher diretamente na lista.</small>
+        <label for="cboBusca">Profissão</label>
+        <div class="cbo-combobox">
+          <input id="cboBusca" type="text" placeholder="Digite ou selecione uma profissão..." autocomplete="off" aria-autocomplete="list" aria-expanded="false">
+          <button type="button" id="cboAbrirLista" class="cbo-seta" aria-label="Mostrar profissões">⌄</button>
+          <div id="cboOpcoes" class="cbo-opcoes" role="listbox" hidden>Carregando profissões...</div>
+        </div>
+        <input type="hidden" id="cboOcupacao" name="cbo_ocupacao">
+        <small>Digite para pesquisar ou clique na seta para ver a lista completa.</small>
       </div>
       <div class="field">
         <label for="profissaoSelecionada">Profissão</label>
@@ -2387,13 +2388,14 @@ function openForm(tipo) {
       campo("email", "email") +
       campo("data_nascimento", "date") +
       `<div class="field full cbo-field">
-        <label for="cboFiltro">Buscar profissão</label>
-        <input id="cboFiltro" type="search" placeholder="Digite o nome da profissão para filtrar..." autocomplete="off">
-        <label for="cboBusca">Ou escolha na lista completa abaixo</label>
-        <select id="cboBusca" name="cbo_ocupacao" size="8">
-          <option value="">Carregando lista de profissões...</option>
-        </select>
-        <small>Você pode digitar para localizar mais rápido ou escolher diretamente na lista.</small>
+        <label for="cboBusca">Profissão</label>
+        <div class="cbo-combobox">
+          <input id="cboBusca" type="text" placeholder="Digite ou selecione uma profissão..." autocomplete="off" aria-autocomplete="list" aria-expanded="false">
+          <button type="button" id="cboAbrirLista" class="cbo-seta" aria-label="Mostrar profissões">⌄</button>
+          <div id="cboOpcoes" class="cbo-opcoes" role="listbox" hidden>Carregando profissões...</div>
+        </div>
+        <input type="hidden" id="cboOcupacao" name="cbo_ocupacao">
+        <small>Digite para pesquisar ou clique na seta para ver a lista completa.</small>
       </div>
       <div class="field">
         <label for="profissaoSelecionada">Profissão</label>
@@ -2501,74 +2503,107 @@ function carregarTabelaCBO() {
 }
 
 function configurarBuscaCBO(codigoInicial = "", profissaoInicial = "") {
-  const listaProfissoes = document.getElementById("cboBusca");
-  const filtroProfissao = document.getElementById("cboFiltro");
+  const campoBusca = document.getElementById("cboBusca");
+  const listaOpcoes = document.getElementById("cboOpcoes");
+  const botaoSeta = document.getElementById("cboAbrirLista");
+  const campoOcupacao = document.getElementById("cboOcupacao");
   const campoProfissao = document.getElementById("profissaoSelecionada");
   const campoCodigo = document.getElementById("codigoCBO");
-  if (!listaProfissoes || !campoProfissao || !campoCodigo) return;
+  if (!campoBusca || !listaOpcoes || !botaoSeta || !campoProfissao || !campoCodigo) return;
 
   const codigoAnterior = codigoInicial || campoCodigo.value;
   let todasProfissoes = [];
 
-  function atualizarListaProfissoes(termo = "") {
+  function fecharLista() {
+    listaOpcoes.hidden = true;
+    campoBusca.setAttribute("aria-expanded", "false");
+  }
+
+  function abrirLista() {
+    listaOpcoes.hidden = false;
+    campoBusca.setAttribute("aria-expanded", "true");
+  }
+
+  function selecionarProfissao(item) {
+    campoBusca.value = item.title;
+    campoProfissao.value = item.title;
+    campoCodigo.value = item.code;
+    if (campoOcupacao) campoOcupacao.value = item.code;
+    fecharLista();
+  }
+
+  function renderizarOpcoes(termo = "") {
     const busca = String(termo).trim().toLocaleLowerCase("pt-BR");
-    const codigoSelecionado = listaProfissoes.value;
     const filtradas = todasProfissoes.filter(item =>
       !busca || item.title.toLocaleLowerCase("pt-BR").includes(busca) || String(item.code).includes(busca)
     );
+    listaOpcoes.innerHTML = "";
 
-    listaProfissoes.innerHTML = '<option value="">Selecione uma profissão...</option>';
+    if (!filtradas.length) {
+      const vazio = document.createElement("div");
+      vazio.className = "cbo-sem-opcao";
+      vazio.textContent = "Nenhuma profissão encontrada.";
+      listaOpcoes.appendChild(vazio);
+      return;
+    }
+
     filtradas.forEach(item => {
-      const opcao = document.createElement("option");
-      opcao.value = item.code;
+      const opcao = document.createElement("button");
+      opcao.type = "button";
+      opcao.className = "cbo-opcao";
+      opcao.setAttribute("role", "option");
       opcao.textContent = item.title + " — CBO " + item.code;
-      opcao.dataset.profissao = item.title;
-      listaProfissoes.appendChild(opcao);
+      opcao.addEventListener("click", () => selecionarProfissao(item));
+      listaOpcoes.appendChild(opcao);
     });
-
-    if (codigoSelecionado && filtradas.some(item => String(item.code) === String(codigoSelecionado))) {
-      listaProfissoes.value = codigoSelecionado;
-    }
-    if (filtradas.length === 0) {
-      const opcao = document.createElement("option");
-      opcao.value = "";
-      opcao.textContent = "Nenhuma profissão encontrada.";
-      listaProfissoes.appendChild(opcao);
-    }
   }
 
   carregarTabelaCBO().then(dados => {
     todasProfissoes = dados.slice().sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
-    atualizarListaProfissoes();
+    renderizarOpcoes();
 
     if (codigoAnterior) {
-      listaProfissoes.value = String(codigoAnterior);
-      const selecionada = listaProfissoes.options[listaProfissoes.selectedIndex];
-      if (selecionada && selecionada.dataset.profissao) {
-        campoProfissao.value = selecionada.dataset.profissao;
-        campoCodigo.value = selecionada.value;
-      } else if (profissaoInicial) {
-        campoProfissao.value = profissaoInicial;
+      const anterior = todasProfissoes.find(item => String(item.code) === String(codigoAnterior));
+      if (anterior) selecionarProfissao(anterior);
+      else {
+        campoProfissao.value = profissaoInicial || "";
         campoCodigo.value = codigoAnterior;
+        campoBusca.value = profissaoInicial || "";
+        if (campoOcupacao) campoOcupacao.value = codigoAnterior;
       }
     }
   }).catch(() => {
-    listaProfissoes.innerHTML = '<option value="">Não foi possível carregar a lista. Atualize a página.</option>';
+    listaOpcoes.textContent = "Não foi possível carregar as profissões. Atualize a página.";
   });
 
-  if (filtroProfissao) {
-    filtroProfissao.addEventListener("input", function() {
-      atualizarListaProfissoes(this.value);
-    });
-  }
-
-  listaProfissoes.addEventListener("change", function() {
-    const selecionada = this.options[this.selectedIndex];
-    campoProfissao.value = selecionada?.dataset.profissao || "";
-    campoCodigo.value = selecionada?.value || "";
+  campoBusca.addEventListener("focus", () => {
+    renderizarOpcoes(campoBusca.value);
+    abrirLista();
+  });
+  campoBusca.addEventListener("input", () => {
+    campoProfissao.value = "";
+    campoCodigo.value = "";
+    if (campoOcupacao) campoOcupacao.value = "";
+    renderizarOpcoes(campoBusca.value);
+    abrirLista();
+  });
+  botaoSeta.addEventListener("click", () => {
+    if (!listaOpcoes.hidden) {
+      fecharLista();
+      return;
+    }
+    campoBusca.value = "";
+    renderizarOpcoes();
+    abrirLista();
+    campoBusca.focus();
+  });
+  campoBusca.addEventListener("keydown", event => {
+    if (event.key === "Escape") fecharLista();
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".cbo-combobox")) fecharLista();
   });
 }
-
 function closeForm() {
   document.getElementById("formback").classList.remove("show");
   document.getElementById("theform").reset();
