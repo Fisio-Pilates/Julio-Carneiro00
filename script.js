@@ -2489,10 +2489,7 @@ function openForm(tipo) {
         <input type="hidden" id="cboOcupacao" name="cbo_ocupacao">
         <small>Digite para pesquisar ou clique na seta para ver a lista completa.</small>
       </div>
-      <div class="field">
-        <label for="profissaoSelecionada">Profissão</label>
-        <input id="profissaoSelecionada" name="profissao" readonly placeholder="Será preenchida pela seleção">
-      </div>
+      <input type="hidden" id="profissaoSelecionada" name="profissao">
       <div class="field">
         <label for="codigoCBO">Código CBO</label>
         <input id="codigoCBO" name="cbo" readonly placeholder="Será preenchido automaticamente">
@@ -2521,10 +2518,7 @@ function openForm(tipo) {
         <input type="hidden" id="cboOcupacao" name="cbo_ocupacao">
         <small>Digite para pesquisar ou clique na seta para ver a lista completa.</small>
       </div>
-      <div class="field">
-        <label for="profissaoSelecionada">Profissão</label>
-        <input id="profissaoSelecionada" name="profissao" readonly placeholder="Será preenchida pela seleção">
-      </div>
+      <input type="hidden" id="profissaoSelecionada" name="profissao">
       <div class="field">
         <label for="codigoCBO">Código CBO</label>
         <input id="codigoCBO" name="cbo" readonly placeholder="Será preenchido automaticamente">
