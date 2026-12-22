@@ -819,6 +819,7 @@ function preencherDadosFichaPilates(dados) {
   CAMPOS_FICHA_PILATES.forEach(id => { const el=document.querySelector('[data-ficha="'+id+'"]'); if(el) el.value=dados?.[id]??""; });
   GRUPOS_FICHA_PILATES.forEach(grupo => document.querySelectorAll('[data-ficha-check="'+grupo+'"]').forEach(el=>el.checked=Array.isArray(dados?.[grupo])&&dados[grupo].includes(el.value)));
   ["teste0","teste1","teste2","teste3","teste4","testePos0","testePos1"].forEach(grupo => document.querySelectorAll('[data-ficha-radio="'+grupo+'"]').forEach(el=>el.checked=dados?.[grupo]===el.value));
+  ajustarTodosCamposFichaPilates();
 }
 function limparFormularioFichaPilates(){ preencherDadosFichaPilates({}); }
 async function abrirFichaPilates(alunoId) {
@@ -1797,6 +1798,19 @@ async function carregarProntuarioPaciente() {
     }
   }
 }
+
+
+function ajustarAlturaCampoFichaPilates(campo) {
+  if (!campo || !campo.matches("#fichaPilatesOverlay textarea")) return;
+  campo.style.height = "auto";
+  campo.style.height = Math.max(campo.scrollHeight, 90) + "px";
+}
+function ajustarTodosCamposFichaPilates() {
+  document.querySelectorAll("#fichaPilatesOverlay textarea").forEach(ajustarAlturaCampoFichaPilates);
+}
+document.addEventListener("input", function(event) {
+  if (event.target?.matches("#fichaPilatesOverlay textarea")) ajustarAlturaCampoFichaPilates(event.target);
+});
 
 function ajustarAlturaProntuario(campo) {
   if (!campo || !campo.matches("#prontuario textarea")) return;
