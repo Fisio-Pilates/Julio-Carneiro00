@@ -671,3 +671,7 @@ select:focus {
     grid-column: auto;
   }
 }
+
+
+textarea { width:100%; min-height:90px; padding:11px; border:1px solid var(--line); border-radius:7px; outline:none; background:#fff; color:var(--ink); font:inherit; line-height:1.5; resize:none; overflow-y:hidden; }
+textarea:focus { border-color:var(--blue); }
