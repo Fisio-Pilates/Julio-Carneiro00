@@ -1769,6 +1769,7 @@ async function carregarProntuarioPaciente() {
     preencherCampo("prontuarioAlta", prontuarioAtual?.alta || "");
 
     renderizarHistoricoProntuario();
+    ajustarTodosCamposProntuario();
 
     if (mensagem) {
       mensagem.textContent = prontuarioAtual
@@ -1785,9 +1786,22 @@ async function carregarProntuarioPaciente() {
   }
 }
 
+function ajustarAlturaProntuario(campo) {
+  if (!campo || !campo.matches("#prontuario textarea")) return;
+  campo.style.height = "auto";
+  campo.style.height = Math.max(campo.scrollHeight, 90) + "px";
+}
+
+function ajustarTodosCamposProntuario() {
+  document.querySelectorAll("#prontuario textarea").forEach(ajustarAlturaProntuario);
+}
+
 function preencherCampo(id, valor) {
   const elemento = document.getElementById(id);
-  if (elemento) elemento.value = valor;
+  if (elemento) {
+    elemento.value = valor;
+    if (elemento.matches("#prontuario textarea")) ajustarAlturaProntuario(elemento);
+  }
 }
 
 function obterValor(id) {
@@ -1844,6 +1858,7 @@ function renderizarHistoricoProntuario() {
 
     historico.appendChild(bloco);
   });
+  ajustarTodosCamposProntuario();
 }
 
 // ==========================================
