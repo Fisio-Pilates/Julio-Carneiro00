@@ -22,6 +22,7 @@ let prontuariosSalvos = [];
 
 let tipoAtual = "";
 let agendamentoEditandoId = null;
+let alunoEditandoId = null;
 
 let prontuarioAtual = null;
 let evolucoesAtuais = [];
@@ -291,10 +292,9 @@ async function carregarPacientes() {
 }
 
 async function carregarAlunos() {
-  const { data, error } = await db
-    .from("alunos_pilates")
-    .select("*")
-    .order("nome");
+  let consulta = db.from("alunos_pilates").select("*").order("nome");
+  if (!isAdmin) consulta = consulta.eq("created_by", usuarioAtual.id);
+  const { data, error } = await consulta;
 
   if (error) {
     return mostrarErro("Não foi possível carregar os alunos.", error);
@@ -506,25 +506,71 @@ async function alterarStatusPaciente(id) {
 function renderizarAlunos() {
   const tbody = document.querySelector("#stable tbody");
   const vazio = document.getElementById("studentEmpty");
-
+  const filtro = document.getElementById("filtroAlunos")?.value || "ativos";
   if (!tbody || !vazio) return;
-
   tbody.innerHTML = "";
-
-  alunos.forEach(function(aluno) {
+  const lista = alunos.filter(function(aluno) {
+    if (filtro === "arquivados") return aluno.ativo === false;
+    if (filtro === "todos") return true;
+    return aluno.ativo !== false;
+  });
+  lista.forEach(function(aluno) {
     const linha = document.createElement("tr");
-
+    const arquivado = aluno.ativo === false;
     linha.innerHTML = `
-      <td>${esc(aluno.nome)}</td>
-      <td>${esc(aluno.plano || "—")}</td>
-      <td>${esc(aluno.turma || "—")}</td>
-      <td>${aluno.ativo === false ? "Inativo" : "Ativo"}</td>
-    `;
-
+      <td>${esc(aluno.nome)}</td><td>${esc(aluno.plano || "—")}</td>
+      <td>${esc(aluno.turma || "—")}</td><td>${arquivado ? "Arquivado" : "Ativo"}</td>
+      <td><button type="button" class="btn secondary" data-editar-aluno="${esc(aluno.id)}">Editar</button>
+      <button type="button" class="btn" data-arquivar-aluno="${esc(aluno.id)}">${arquivado ? "Reativar" : "Arquivar"}</button>
+      ${arquivado ? `<button type="button" class="btn secondary" data-excluir-aluno="${esc(aluno.id)}">Excluir</button>` : ""}</td>`;
+    linha.querySelector("[data-editar-aluno]").addEventListener("click", () => editarAluno(aluno.id));
+    linha.querySelector("[data-arquivar-aluno]").addEventListener("click", () => alterarArquivoAluno(aluno.id));
+    const excluir = linha.querySelector("[data-excluir-aluno]");
+    if (excluir) excluir.addEventListener("click", () => excluirAluno(aluno.id));
     tbody.appendChild(linha);
   });
+  vazio.textContent = filtro === "arquivados" ? "Nenhum aluno arquivado." : "Nenhum aluno cadastrado.";
+  vazio.hidden = lista.length > 0;
+}
 
-  vazio.hidden = alunos.length > 0;
+function editarAluno(id) {
+  const aluno = alunos.find(a => Number(a.id) === Number(id));
+  if (!aluno) return alert("Aluno não encontrado.");
+  alunoEditandoId = aluno.id;
+  openForm("student");
+  const campos = document.getElementById("fields");
+  ["nome","telefone","email","data_nascimento","plano","turma","observacoes"].forEach(function(chave) {
+    const campoAtual = campos.querySelector('[name="' + chave + '"]');
+    if (campoAtual) campoAtual.value = aluno[chave] || "";
+  });
+  document.getElementById("formtitle").textContent = "Editar aluno de Pilates";
+}
+
+async function alterarArquivoAluno(id) {
+  const aluno = alunos.find(a => Number(a.id) === Number(id));
+  if (!aluno) return;
+  const novoStatus = aluno.ativo === false;
+  if (!confirm((novoStatus ? "Reativar" : "Arquivar") + " o aluno " + aluno.nome + "?")) return;
+  let consulta = db.from("alunos_pilates").update({ ativo: novoStatus }).eq("id", id);
+  if (!isAdmin) consulta = consulta.eq("created_by", usuarioAtual.id);
+  const { error } = await consulta;
+  if (error) return alert("Não foi possível alterar o aluno: " + error.message);
+  await carregarTudo();
+}
+
+async function excluirAluno(id) {
+  const aluno = alunos.find(a => Number(a.id) === Number(id));
+  if (!aluno || aluno.ativo !== false) return;
+  if (agendamentos.some(a => Number(a.aluno_id) === Number(id)) || presencas.some(p => Number(p.aluno_id) === Number(id))) {
+    alert("Este aluno possui agendamentos ou frequências vinculados. Para preservar o histórico, mantenha-o arquivado em vez de excluir.");
+    return;
+  }
+  if (!confirm("Excluir definitivamente o cadastro arquivado de " + aluno.nome + "? Esta ação não pode ser desfeita.")) return;
+  let consulta = db.from("alunos_pilates").delete().eq("id", id);
+  if (!isAdmin) consulta = consulta.eq("created_by", usuarioAtual.id);
+  const { error } = await consulta;
+  if (error) return alert("Não foi possível excluir: " + error.message);
+  await carregarTudo();
 }
 
 // ==========================================
@@ -1784,12 +1830,14 @@ function openForm(tipo) {
       campo("data_nascimento", "date") +
       campo("email", "email") +
       campo("endereco") +
+      campo("profissao") +
+      campo("cbo") +
       campoSelect("tipo_atendimento", ["Individual", "Domiciliar", "Outro"]) +
       `<div class="field full"><label>Observações</label><input name="observacoes"></div>`;
   }
 
   if (tipo === "student") {
-    titulo.textContent = "Novo aluno de Pilates";
+    titulo.textContent = alunoEditandoId ? "Editar aluno de Pilates" : "Novo aluno de Pilates";
 
     campos.innerHTML =
       campo("nome", "text", true) +
@@ -1874,6 +1922,7 @@ function closeForm() {
 
   tipoAtual = "";
   agendamentoEditandoId = null;
+  alunoEditandoId = null;
 }
 
 // ==========================================
@@ -1908,6 +1957,8 @@ async function salvarFormulario(event) {
         data_nascimento: dados.data_nascimento || null,
         email: dados.email || null,
         endereco: dados.endereco || null,
+        profissao: dados.profissao || null,
+        cbo: dados.cbo || null,
         tipo_atendimento: dados.tipo_atendimento || null,
         observacoes: dados.observacoes || null,
         ativo: true
@@ -1915,16 +1966,18 @@ async function salvarFormulario(event) {
     }
 
     if (tipoAtual === "student") {
-      resultado = await db.from("alunos_pilates").insert({
-        nome: dados.nome,
-        telefone: dados.telefone || null,
-        email: dados.email || null,
-        data_nascimento: dados.data_nascimento || null,
-        plano: dados.plano || null,
-        turma: dados.turma || null,
-        observacoes: dados.observacoes || null,
-        ativo: true
-      });
+      const registroAluno = {
+        nome: dados.nome, telefone: dados.telefone || null, email: dados.email || null,
+        data_nascimento: dados.data_nascimento || null, plano: dados.plano || null,
+        turma: dados.turma || null, observacoes: dados.observacoes || null
+      };
+      if (alunoEditandoId !== null) {
+        let consulta = db.from("alunos_pilates").update(registroAluno).eq("id", alunoEditandoId);
+        if (!isAdmin) consulta = consulta.eq("created_by", usuarioAtual.id);
+        resultado = await consulta;
+      } else {
+        resultado = await db.from("alunos_pilates").insert({...registroAluno, ativo: true, created_by: usuarioAtual.id});
+      }
     }
 
     if (tipoAtual === "appointment") {
@@ -2006,8 +2059,8 @@ async function salvarFormulario(event) {
 
     if (resultado && resultado.error) throw resultado.error;
 
-    alert(tipoAtual === "appointment" && agendamentoEditandoId !== null
-      ? "Agendamento atualizado com sucesso!"
+    alert((tipoAtual === "appointment" && agendamentoEditandoId !== null) || (tipoAtual === "student" && alunoEditandoId !== null)
+      ? "Registro atualizado com sucesso!"
       : "Registro salvo com sucesso!");
 
     closeForm();
@@ -2066,3 +2119,14 @@ function mostrarErro(mensagem, erro) {
 // ==========================================
 
 verificarLogin();
+
+
+function ajustarAlturaTextarea(elemento) {
+  if (!elemento || elemento.tagName !== "TEXTAREA") return;
+  elemento.style.height = "auto";
+  elemento.style.height = elemento.scrollHeight + "px";
+}
+document.querySelectorAll("textarea").forEach(function(campoTexto) {
+  ajustarAlturaTextarea(campoTexto);
+  campoTexto.addEventListener("input", function() { ajustarAlturaTextarea(campoTexto); });
+});
