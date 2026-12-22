@@ -1858,10 +1858,11 @@ function openForm(tipo) {
       campo("endereco") +
       campo("profissao") +
       `<div class="field full cbo-field">
-        <label for="cboBusca">CBO — Classificação Brasileira de Ocupações</label>
-        <input id="cboBusca" name="cbo" type="text" inputmode="text" autocomplete="off" placeholder="Digite o nome da profissão ou o código CBO">
-        <div id="cboSugestoes" class="cbo-sugestoes" hidden></div>
-        <small>Selecione uma ocupação da lista para preencher o código e a profissão.</small>
+        <label for="cboBusca">CBO — selecione a profissão na lista</label>
+        <select id="cboBusca" name="cbo">
+          <option value="">Carregando opções de CBO...</option>
+        </select>
+        <small>Abra a lista e escolha a ocupação. A profissão será preenchida automaticamente.</small>
       </div>` +
       campoSelect("tipo_atendimento", ["Individual", "Domiciliar", "Outro"]) +
       `<div class="field full"><label>Observações</label><input name="observacoes"></div>`;
@@ -1951,64 +1952,62 @@ function openForm(tipo) {
 
 
 let tabelaCBO = [];
+let carregamentoCBO = null;
 
-fetch("./cbo.json")
-  .then(resposta => {
-    if (!resposta.ok) throw new Error("Não foi possível carregar a tabela CBO.");
-    return resposta.json();
-  })
-  .then(dados => { tabelaCBO = dados; })
-  .catch(erro => console.error("Tabela CBO:", erro));
+function carregarTabelaCBO() {
+  if (!carregamentoCBO) {
+    carregamentoCBO = fetch("./cbo.json")
+      .then(resposta => {
+        if (!resposta.ok) throw new Error("Arquivo cbo.json não encontrado (" + resposta.status + ").");
+        return resposta.json();
+      })
+      .then(dados => {
+        tabelaCBO = dados;
+        return dados;
+      })
+      .catch(erro => {
+        carregamentoCBO = null;
+        console.error("Erro ao carregar a tabela CBO:", erro);
+        throw erro;
+      });
+  }
+  return carregamentoCBO;
+}
 
 function configurarBuscaCBO() {
   const campoCBO = document.getElementById("cboBusca");
-  const lista = document.getElementById("cboSugestoes");
   const campoProfissao = document.querySelector('#fields [name="profissao"]');
-  if (!campoCBO || !lista) return;
+  if (!campoCBO) return;
 
-  campoCBO.addEventListener("input", function() {
-    const termo = this.value.trim().toLocaleLowerCase("pt-BR");
-    lista.innerHTML = "";
-    if (termo.length < 2 || !tabelaCBO.length) {
-      lista.hidden = true;
-      return;
-    }
+  carregarTabelaCBO().then(dados => {
+    const valorAnterior = campoCBO.dataset.valorAnterior || campoCBO.value;
+    campoCBO.innerHTML = '<option value="">Selecione uma ocupação...</option>';
 
-    const encontrados = tabelaCBO.filter(item =>
-      item.code.toLowerCase().includes(termo) ||
-      item.title.toLocaleLowerCase("pt-BR").includes(termo)
-    ).slice(0, 12);
-
-    if (!encontrados.length) {
-      lista.innerHTML = '<div class="cbo-semresultado">Nenhuma ocupação encontrada. Confira o nome ou código.</div>';
-      lista.hidden = false;
-      return;
-    }
-
-    encontrados.forEach(item => {
-      const opcao = document.createElement("button");
-      opcao.type = "button";
-      opcao.className = "cbo-opcao";
+    dados.forEach(item => {
+      const opcao = document.createElement("option");
+      opcao.value = item.code;
       opcao.textContent = item.code + " — " + item.title;
-      opcao.addEventListener("click", function() {
-        campoCBO.value = item.code;
-        if (campoProfissao) campoProfissao.value = item.title;
-        lista.hidden = true;
-      });
-      lista.appendChild(opcao);
+      opcao.dataset.profissao = item.title;
+      campoCBO.appendChild(opcao);
     });
-    lista.hidden = false;
+
+    if (valorAnterior) campoCBO.value = valorAnterior;
+    if (campoCBO.value && campoProfissao) {
+      const selecionada = campoCBO.options[campoCBO.selectedIndex];
+      if (selecionada && selecionada.dataset.profissao) {
+        campoProfissao.value = selecionada.dataset.profissao;
+      }
+    }
+  }).catch(() => {
+    campoCBO.innerHTML = '<option value="">Não foi possível carregar as opções. Atualize a página.</option>';
   });
 
-  campoCBO.addEventListener("focus", function() {
-    if (this.value.trim().length >= 2) {
-      this.dispatchEvent(new Event("input"));
+  campoCBO.addEventListener("change", function() {
+    const selecionada = this.options[this.selectedIndex];
+    if (campoProfissao && selecionada && selecionada.dataset.profissao) {
+      campoProfissao.value = selecionada.dataset.profissao;
     }
   });
-
-  document.addEventListener("click", function(event) {
-    if (!event.target.closest(".cbo-field")) lista.hidden = true;
-  }, { once: true });
 }
 
 function closeForm() {
