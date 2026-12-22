@@ -739,10 +739,11 @@ function editarAluno(id) {
   alunoEditandoId = aluno.id;
   openForm("student");
   const campos = document.getElementById("fields");
-  ["nome","telefone","email","data_nascimento","plano","turma","observacoes"].forEach(function(chave) {
+  ["nome","telefone","email","data_nascimento","profissao","cbo","plano","turma","observacoes"].forEach(function(chave) {
     const campoAtual = campos.querySelector('[name="' + chave + '"]');
     if (campoAtual) campoAtual.value = aluno[chave] || "";
   });
+  configurarBuscaCBO(aluno.cbo || "", aluno.profissao || "");
   document.getElementById("formtitle").textContent = "Editar aluno de Pilates";
 }
 
@@ -2324,9 +2325,25 @@ function openForm(tipo) {
       campo("telefone", "tel") +
       campo("email", "email") +
       campo("data_nascimento", "date") +
+      `<div class="field full cbo-field">
+        <label for="cboBusca">Profissão — escolha na lista abaixo</label>
+        <select id="cboBusca" name="cbo_ocupacao" size="8">
+          <option value="">Carregando lista de profissões...</option>
+        </select>
+        <small>A lista fica visível para selecionar sem precisar digitar.</small>
+      </div>
+      <div class="field">
+        <label for="profissaoSelecionada">Profissão</label>
+        <input id="profissaoSelecionada" name="profissao" readonly placeholder="Será preenchida pela seleção">
+      </div>
+      <div class="field">
+        <label for="codigoCBO">Código CBO</label>
+        <input id="codigoCBO" name="cbo" readonly placeholder="Será preenchido automaticamente">
+      </div>` +
       campo("plano") +
       campo("turma") +
       `<div class="field full"><label>Observações</label><input name="observacoes"></div>`;
+    configurarBuscaCBO();
   }
 
   if (tipo === "appointment") {
@@ -2420,13 +2437,13 @@ function carregarTabelaCBO() {
   return carregamentoCBO;
 }
 
-function configurarBuscaCBO() {
+function configurarBuscaCBO(codigoInicial = "", profissaoInicial = "") {
   const listaProfissoes = document.getElementById("cboBusca");
   const campoProfissao = document.getElementById("profissaoSelecionada");
   const campoCodigo = document.getElementById("codigoCBO");
   if (!listaProfissoes || !campoProfissao || !campoCodigo) return;
 
-  const codigoAnterior = campoCodigo.value;
+  const codigoAnterior = codigoInicial || campoCodigo.value;
 
   carregarTabelaCBO().then(dados => {
     listaProfissoes.innerHTML = '<option value="">Selecione uma profissão...</option>';
@@ -2443,11 +2460,14 @@ function configurarBuscaCBO() {
       });
 
     if (codigoAnterior) {
-      listaProfissoes.value = codigoAnterior;
+      listaProfissoes.value = String(codigoAnterior);
       const selecionada = listaProfissoes.options[listaProfissoes.selectedIndex];
       if (selecionada && selecionada.dataset.profissao) {
         campoProfissao.value = selecionada.dataset.profissao;
         campoCodigo.value = selecionada.value;
+      } else if (profissaoInicial) {
+        campoProfissao.value = profissaoInicial;
+        campoCodigo.value = codigoAnterior;
       }
     }
   }).catch(() => {
@@ -2515,7 +2535,8 @@ async function salvarFormulario(event) {
     if (tipoAtual === "student") {
       const registroAluno = {
         nome: dados.nome, telefone: dados.telefone || null, email: dados.email || null,
-        data_nascimento: dados.data_nascimento || null, plano: dados.plano || null,
+        data_nascimento: dados.data_nascimento || null, profissao: dados.profissao || null,
+        cbo: dados.cbo || null, plano: dados.plano || null,
         turma: dados.turma || null, observacoes: dados.observacoes || null
       };
       if (alunoEditandoId !== null) {
