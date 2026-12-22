@@ -16,7 +16,8 @@ alter table public.fichas_sociodemograficas enable row level security;
 drop policy if exists "Acesso autenticado ficha sociodemografica" on public.fichas_sociodemograficas;
 create policy "Acesso autenticado ficha sociodemografica"
 on public.fichas_sociodemograficas for all to authenticated
-using (true) with check (true);
+using ((auth.jwt() ->> 'email') = 'julliussouza@gmail.com')
+with check ((auth.jwt() ->> 'email') = 'julliussouza@gmail.com');
 grant select, insert, update, delete on public.fichas_sociodemograficas to authenticated;
 grant usage, select on sequence public.fichas_sociodemograficas_id_seq to authenticated;
 create or replace function public.atualizar_ficha_sociodemografica_updated_at()
