@@ -183,6 +183,9 @@
         <div class="panel-head">
           <h3>Pacientes cadastrados</h3>
           <input class="search" placeholder="Pesquisar paciente..." oninput="filterTable(this,'ptable')">
+          <select id="filtroPacientes" aria-label="Filtrar pacientes" onchange="renderizarPacientes()" style="padding:9px;border:1px solid #e5ebed;border-radius:7px;">
+            <option value="ativos">Ativos</option><option value="arquivados">Arquivados</option><option value="todos">Todos</option>
+          </select>
         </div>
 
         <div class="table-wrap">
@@ -193,6 +196,7 @@
                 <th>Telefone</th>
                 <th>Atendimento</th>
                 <th>Status</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody></tbody>
