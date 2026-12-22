@@ -1046,7 +1046,7 @@ function imprimirRelatorios() {
   const totalCancelados = contarStatus(agenda, "Cancelado");
   const presencasFisio = frequencias.filter(p => p.modalidade === "Fisioterapia").length;
   const presencasPilates = frequencias.filter(p => p.modalidade === "Pilates").length;
-  const logoUrl = new URL("logo-julio.png", window.location.href).href;
+  const logoUrl = new URL("logo-julio.svg", window.location.href).href;
   const financeiroHTML = isAdmin ? "<section><h2>04. Resumo financeiro</h2><div class=\"metrics\"><article><span>Receitas recebidas</span><strong>" + moeda(r.recebido) + "</strong></article><article><span>Receitas pendentes</span><strong>" + moeda(r.pendente) + "</strong></article><article><span>Receitas em atraso</span><strong>" + moeda(r.atrasado) + "</strong></article><article><span>Despesas pagas</span><strong>" + moeda(r.despesas) + "</strong></article></div><p class=\"note\">Valores conforme os lançamentos registrados no período e modalidade selecionados.</p>" + tabela(["Data","Descrição","Modalidade","Tipo","Valor","Situação"], linhasFinanceiro, "Nenhum lançamento financeiro no período.") + "</section>" : "";
   const janela = window.open("", "_blank");
   if (!janela) { alert("O navegador bloqueou a janela de impressão. Permita pop-ups para este site."); return; }
@@ -1557,7 +1557,7 @@ function imprimirProntuario() {
     </section>`;
   }).join("");
 
-  const logoUrl = new URL("logo-julio.png", window.location.href).href;
+  const logoUrl = new URL("logo-julio.svg", window.location.href).href;
   const enderecoClinica = "Boqueirão de Gurinhém, S/N, BR-230 km 89, Gurinhém – PB, CEP 58356-000";
   const janela = window.open("", "_blank");
 
