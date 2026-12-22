@@ -1179,7 +1179,17 @@ function renderizarListaProntuarios() {
       abrirProntuarioDoPaciente(registro.paciente_id);
     });
 
-    acao.appendChild(botao);
+    const botaoExcluir = document.createElement("button");
+    botaoExcluir.type = "button";
+    botaoExcluir.className = "btn btn-danger";
+    botaoExcluir.textContent = "Excluir";
+    botaoExcluir.style.marginLeft = "8px";
+
+    botaoExcluir.addEventListener("click", function() {
+      excluirProntuarioSalvo(registro.id, paciente ? paciente.nome : "este paciente");
+    });
+
+    acao.append(botao, botaoExcluir);
     linha.append(nome, data, acao);
     tbody.appendChild(linha);
   });
@@ -1188,6 +1198,35 @@ function renderizarListaProntuarios() {
 
   if (!prontuariosSalvos.length) {
     vazio.textContent = "Nenhum prontuário salvo.";
+  }
+}
+
+async function excluirProntuarioSalvo(prontuarioId, nomePaciente) {
+  if (!prontuarioId) {
+    alert("Não foi possível identificar o prontuário selecionado.");
+    return;
+  }
+
+  const confirmar = confirm(
+    "Tem certeza de que deseja excluir o prontuário de " + nomePaciente + "?\n\n" +
+    "Esta ação não poderá ser desfeita."
+  );
+
+  if (!confirmar) return;
+
+  try {
+    const { error } = await db
+      .from("prontuarios")
+      .delete()
+      .eq("id", prontuarioId);
+
+    if (error) throw error;
+
+    await carregarListaProntuarios();
+    alert("Prontuário excluído com sucesso.");
+  } catch (erro) {
+    console.error("Erro ao excluir prontuário:", erro);
+    alert("Não foi possível excluir o prontuário.\n\n" + erro.message);
   }
 }
 
