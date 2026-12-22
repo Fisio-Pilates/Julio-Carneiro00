@@ -1,4 +1,4 @@
-const CACHE_NAME = "Julio-carneiro-app-v44";
+const CACHE_NAME = "Julio-carneiro-app-v45";
 
 const FILES_TO_CACHE = [
   "./",
