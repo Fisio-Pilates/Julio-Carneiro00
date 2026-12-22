@@ -136,6 +136,11 @@ async function carregarPerfilUsuario() {
   return true;
 }
 
+function podeAcessarPagina(pagina) {
+  if (isAdmin) return true;
+  return ["pilates", "agenda", "comunicacao"].includes(pagina);
+}
+
 function aplicarPermissoesInterface() {
   const navFinanceiro = document.getElementById("navFinanceiro");
   const navColaboradores = document.getElementById("navColaboradores");
@@ -145,6 +150,24 @@ function aplicarPermissoesInterface() {
 
   if (navFinanceiro) navFinanceiro.hidden = !isAdmin;
   if (navColaboradores) navColaboradores.hidden = !isAdmin;
+
+  document.querySelectorAll(".nav button[data-page]").forEach(function(botao) {
+    botao.hidden = !podeAcessarPagina(botao.dataset.page);
+  });
+
+  document.querySelectorAll(".page").forEach(function(pagina) {
+    pagina.classList.toggle("active", isAdmin ? pagina.id === "inicial" : pagina.id === "pilates");
+  });
+
+  const navInicial = document.querySelector('.nav button[data-page="inicial"]');
+  const navPilates = document.querySelector('.nav button[data-page="pilates"]');
+  if (navInicial) navInicial.classList.toggle("active", isAdmin);
+  if (navPilates) navPilates.classList.toggle("active", !isAdmin);
+
+  if (!isAdmin) {
+    const agendaTitulo = document.querySelector('#agenda .section-title p');
+    if (agendaTitulo) agendaTitulo.textContent = "Agendamentos das aulas de Pilates.";
+  }
 
   if (dashboardFinanceCard) dashboardFinanceCard.hidden = !isAdmin;
   if (quickFinanceButton) quickFinanceButton.hidden = !isAdmin;
@@ -211,6 +234,11 @@ document.querySelectorAll(".nav button[data-page]").forEach(function(botao) {
 
     if (!perfilCarregado) return;
 
+    if (!podeAcessarPagina(paginaNome)) {
+      alert("Você não tem permissão para acessar esta área.");
+      return;
+    }
+
     if (paginaNome === "financeiro" && !isAdmin) {
       alert("Você não tem permissão para acessar o Financeiro.");
       return;
@@ -256,11 +284,12 @@ async function carregarTudo() {
   if (!perfilCarregado) return;
 
   const tarefas = [
-    carregarPacientes(),
     carregarAlunos(),
     carregarAgendamentos(),
     carregarPresencas()
   ];
+
+  if (isAdmin) tarefas.push(carregarPacientes());
 
   if (isAdmin) {
     tarefas.push(carregarFinanceiro());
@@ -270,15 +299,24 @@ async function carregarTudo() {
 
   await Promise.all(tarefas);
 
-  await carregarListaProntuarios();
-
-  carregarProntuarioPacientes();
+  if (isAdmin) {
+    await carregarListaProntuarios();
+    carregarProntuarioPacientes();
+  } else {
+    prontuariosSalvos = [];
+    pacientes = [];
+  }
   renderizarAgenda();
   renderizarPresencas();
   atualizarIndicadores();
 }
 
 async function carregarPacientes() {
+  if (!isAdmin) {
+    pacientes = [];
+    renderizarPacientes();
+    return;
+  }
   const { data, error } = await db
     .from("pacientes_fisioterapia")
     .select("*")
@@ -306,10 +344,11 @@ async function carregarAlunos() {
 }
 
 async function carregarAgendamentos() {
-  const { data, error } = await db
-    .from("agendamentos")
-    .select("*")
-    .order("data_hora");
+  let consulta = db.from("agendamentos").select("*");
+  if (!isAdmin) {
+    consulta = consulta.eq("modalidade", "Pilates").eq("created_by", usuarioAtual.id);
+  }
+  const { data, error } = await consulta.order("data_hora");
 
   if (error) {
     return mostrarErro("Não foi possível carregar a agenda.", error);
@@ -339,10 +378,11 @@ async function carregarFinanceiro() {
 }
 
 async function carregarPresencas() {
-  const { data, error } = await db
-    .from("controle_presencas")
-    .select("*")
-    .order("data_atendimento", { ascending: false });
+  let consulta = db.from("controle_presencas").select("*");
+  if (!isAdmin) {
+    consulta = consulta.eq("modalidade", "Pilates").eq("created_by", usuarioAtual.id);
+  }
+  const { data, error } = await consulta.order("data_atendimento", { ascending: false });
 
   if (error) {
     return mostrarErro("Não foi possível carregar as frequências.", error);
@@ -562,6 +602,9 @@ function renderizarAlunos() {
 function editarAluno(id) {
   const aluno = alunos.find(a => Number(a.id) === Number(id));
   if (!aluno) return alert("Aluno não encontrado.");
+  if (!isAdmin && aluno.created_by !== usuarioAtual.id) {
+    return alert("Você só pode editar os alunos que cadastrou.");
+  }
   alunoEditandoId = aluno.id;
   openForm("student");
   const campos = document.getElementById("fields");
@@ -604,6 +647,7 @@ async function excluirAluno(id) {
 // ==========================================
 
 function nomeAgendamento(item) {
+  if (!isAdmin && (item.modalidade !== "Pilates" || item.created_by !== usuarioAtual.id)) return "Agendamento não disponível";
   if (item.modalidade === "Fisioterapia") {
     const pessoa = pacientes.find(p => Number(p.id) === Number(item.paciente_id));
     return pessoa ? pessoa.nome : "Paciente não encontrado";
@@ -699,6 +743,9 @@ function editarAgendamento(id) {
   const item = agendamentos.find(a => Number(a.id) === Number(id));
 
   if (!item) return alert("Agendamento não encontrado.");
+  if (!isAdmin && (item.modalidade !== "Pilates" || item.created_by !== usuarioAtual.id)) {
+    return alert("Você só pode editar agendamentos dos seus próprios alunos de Pilates.");
+  }
 
   agendamentoEditandoId = item.id;
   openForm("appointment");
@@ -738,6 +785,13 @@ function atualizarCampoPessoa(modalidade) {
 
   if (!campoPessoaElemento) return;
 
+  if (!isAdmin && modalidade === "Fisioterapia") {
+    campoPessoaElemento.innerHTML = '<div class="field full"><label>Modalidade</label><input value="Pilates" disabled></div>';
+    const modalidadeCampo = document.querySelector('#fields [name="modalidade"]');
+    if (modalidadeCampo) modalidadeCampo.value = "Pilates";
+    return;
+  }
+
   if (!modalidade) {
     campoPessoaElemento.innerHTML = `
       <label>Selecione primeiro a modalidade</label>
@@ -769,6 +823,9 @@ async function excluirAgendamento(id) {
   const item = agendamentos.find(a => Number(a.id) === Number(id));
 
   if (!item) return alert("Agendamento não encontrado.");
+  if (!isAdmin && (item.modalidade !== "Pilates" || item.created_by !== usuarioAtual.id)) {
+    return alert("Você só pode excluir agendamentos dos seus próprios alunos de Pilates.");
+  }
 
   if (!confirm("Deseja realmente excluir o agendamento de " + nomeAgendamento(item) + "?")) {
     return;
@@ -880,6 +937,7 @@ function renderizarPresencas() {
 // ==========================================
 
 function gerarRelatorios() {
+  if (!isAdmin) return;
   const inicio = document.getElementById("relatorioInicio")?.value || "";
   const fim = document.getElementById("relatorioFim")?.value || "";
   const modalidade = document.getElementById("relatorioModalidade")?.value || "Todas";
@@ -1016,6 +1074,7 @@ function colocarTexto(id, valor) {
 }
 
 function imprimirRelatorios() {
+  if (!isAdmin) return alert("Somente Julio pode acessar os relatórios.");
   if (!relatorioAtual) gerarRelatorios();
   if (!relatorioAtual) { alert("Não foi possível gerar os relatórios. Verifique os filtros."); return; }
   const r = relatorioAtual;
@@ -1070,6 +1129,7 @@ function imprimirRelatorios() {
 // PRONTUÁRIO CLÍNICO
 // ==========================================
 function carregarProntuarioPacientes() {
+  if (!isAdmin) return;
   const select = document.getElementById("prontuarioPaciente");
   if (!select) return;
 
@@ -1097,6 +1157,7 @@ function carregarProntuarioPacientes() {
 // ==========================================
 
 async function carregarListaProntuarios() {
+  if (!isAdmin) return;
   const tbody = document.querySelector("#prontuariosSalvosTable tbody");
   const vazio = document.getElementById("prontuariosSalvosEmpty");
   const mensagem = document.getElementById("prontuariosSalvosMensagem");
@@ -1202,6 +1263,7 @@ function renderizarListaProntuarios() {
 }
 
 async function excluirProntuarioSalvo(prontuarioId, nomePaciente) {
+  if (!isAdmin) return alert("Somente Julio pode excluir prontuários.");
   if (!prontuarioId) {
     alert("Não foi possível identificar o prontuário selecionado.");
     return;
@@ -1231,6 +1293,7 @@ async function excluirProntuarioSalvo(prontuarioId, nomePaciente) {
 }
 
 async function abrirProntuarioDoPaciente(pacienteId) {
+  if (!isAdmin) return alert("Somente Julio pode acessar os prontuários clínicos.");
   const botaoNav = document.querySelector('.nav button[data-page="prontuario"]');
   const pagina = document.getElementById("prontuario");
 
@@ -1265,6 +1328,7 @@ async function abrirProntuarioDoPaciente(pacienteId) {
 // ==========================================
 
 async function carregarProntuarioPaciente() {
+  if (!isAdmin) return alert("Somente Julio pode acessar os prontuários clínicos.");
   const select = document.getElementById("prontuarioPaciente");
   const mensagem = document.getElementById("prontuarioMensagem");
   const historico = document.getElementById("historicoProntuario");
@@ -1407,6 +1471,7 @@ function renderizarHistoricoProntuario() {
 // ==========================================
 
 async function salvarProntuario() {
+  if (!isAdmin) return alert("Somente Julio pode acessar os prontuários clínicos.");
   const select = document.getElementById("prontuarioPaciente");
   const mensagem = document.getElementById("prontuarioMensagem");
   const botao = document.querySelector('#prontuario button[onclick="salvarProntuario()"]');
@@ -1521,6 +1586,7 @@ async function salvarProntuario() {
 // ==========================================
 
 function imprimirProntuario() {
+  if (!isAdmin) return alert("Somente Julio pode acessar os prontuários clínicos.");
   const select = document.getElementById("prontuarioPaciente");
   const pacienteId = select ? select.value : "";
 
@@ -1952,6 +2018,11 @@ function campoPessoa(modalidade) {
 // ==========================================
 
 function openForm(tipo) {
+  if (!isAdmin && ["patient", "attendance_fisio", "finance"].includes(tipo)) {
+    alert("Você não tem permissão para acessar esta área.");
+    return;
+  }
+
   if (tipo === "finance" && !isAdmin) {
     alert("Você não tem permissão para acessar o Financeiro.");
     return;
@@ -2012,7 +2083,7 @@ function openForm(tipo) {
     titulo.textContent = agendamentoEditandoId ? "Editar agendamento" : "Novo agendamento";
 
     campos.innerHTML =
-      campoSelect("modalidade", ["Fisioterapia", "Pilates"], true) +
+      campoSelect("modalidade", isAdmin ? ["Fisioterapia", "Pilates"] : ["Pilates"], true) +
       `<div class="field full" id="personField">
         <label>Selecione primeiro a modalidade</label>
         <select disabled><option>Selecione a modalidade acima</option></select>
@@ -2175,6 +2246,7 @@ async function salvarFormulario(event) {
     let resultado;
 
     if (tipoAtual === "patient") {
+      if (!isAdmin) throw new Error("Somente Julio pode cadastrar pacientes de Fisioterapia.");
       const registroPaciente = {
         nome: dados.nome, cpf: dados.cpf || null, telefone: dados.telefone || null,
         data_nascimento: dados.data_nascimento || null, email: dados.email || null,
@@ -2206,6 +2278,9 @@ async function salvarFormulario(event) {
     }
 
     if (tipoAtual === "appointment") {
+      if (!isAdmin && dados.modalidade !== "Pilates") {
+        throw new Error("Colaboradores só podem agendar aulas de Pilates.");
+      }
       if (!dados.modalidade || !dados.pessoa_id || !dados.data || !dados.hora) {
         throw new Error("Preencha modalidade, pessoa, data e horário.");
       }
@@ -2228,7 +2303,8 @@ async function salvarFormulario(event) {
         profissional: dados.profissional || null,
         recorrencia: dados.recorrencia || null,
         observacoes: dados.observacoes || null,
-        status: dados.status || "Agendado"
+        status: dados.status || "Agendado",
+        ...(!isAdmin ? { created_by: usuarioAtual.id } : {})
       };
 
       if (agendamentoEditandoId !== null) {
@@ -2253,6 +2329,7 @@ async function salvarFormulario(event) {
     }
 
     if (tipoAtual === "attendance_fisio") {
+      if (!isAdmin) throw new Error("Somente Julio pode registrar frequências de Fisioterapia.");
       const pacienteSelecionado = pacientes.find(
         p => Number(p.id) === Number(dados.pessoa_id)
       );
@@ -2278,7 +2355,8 @@ async function salvarFormulario(event) {
         aluno_id: Number(dados.pessoa_id),
         data_atendimento: dados.data_atendimento,
         status: dados.status,
-        observacoes: dados.observacoes || null
+        observacoes: dados.observacoes || null,
+        created_by: usuarioAtual.id
       });
     }
 
