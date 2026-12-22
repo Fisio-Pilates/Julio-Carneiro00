@@ -1240,6 +1240,25 @@ function textoResumoFrequencia(modalidade, pessoaId) {
     ` • Total: ${totalVisual.total}`;
 }
 
+function textoResumoFrequenciaRegistro(modalidade, pessoaId, registro) {
+  const c = contarFrequenciaPessoa(modalidade, pessoaId);
+  if (modalidade !== "Fisioterapia") return textoResumoFrequencia(modalidade, pessoaId);
+
+  const observacao = String(registro?.observacoes || "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  let numeroAtendimento = null;
+  const ordinal = observacao.match(/(\d+)\s*[º°oª]?\s*atendimento/);
+  if (ordinal) numeroAtendimento = Number(ordinal[1]);
+  else if (/primeiro\s+apos\s+a\s+avaliacao/.test(observacao)) numeroAtendimento = 2;
+  else if (/avaliacao\s+fisioterapeutica|avaliacao\s+e\s+1/.test(observacao)) numeroAtendimento = 1;
+
+  const presencas = numeroAtendimento !== null && registro?.status === "Presente"
+    ? numeroAtendimento
+    : c.presencas;
+  const total = presencas + c.faltas + c.justificadas;
+  return `Presenças: ${presencas} • Faltas: ${c.faltas} • Justificadas: ${c.justificadas} • Total: ${total}`;
+}
+
 function atualizarResumoFrequenciaFormulario(modalidade, pessoaId) {
   const resumo = document.getElementById("resumoFrequenciaPessoa");
   if (!resumo) return;
@@ -1271,7 +1290,7 @@ function renderizarPresencas() {
       <td>${esc(pessoa ? pessoa.nome : "Paciente não encontrado")}</td>
       <td>${formatarData(item.data_atendimento)}</td>
       <td>${esc(item.status)}</td>
-      <td>${esc(textoResumoFrequencia("Fisioterapia", item.paciente_id))}</td>
+      <td>${esc(textoResumoFrequenciaRegistro("Fisioterapia", item.paciente_id, item))}</td>
       <td>${esc(item.observacoes || "—")}</td>
     `;
     tabelaFisio.appendChild(linha);
