@@ -764,3 +764,25 @@ textarea:focus { border-color:var(--blue); }
   overflow-wrap: anywhere;
   line-height: 1.65;
 }
+
+
+/* Avaliação funcional Pilates: opções circulares e campos de escrita expansíveis */
+#fichaPilatesOverlay .ficha-checks input[type="checkbox"],
+#fichaPilatesOverlay .ficha-checks input[type="radio"]{
+  appearance:none;-webkit-appearance:none;flex:0 0 17px;width:17px;height:17px;
+  min-width:17px;min-height:17px;margin:0 3px 0 0;border:1.7px solid #55716a;
+  border-radius:50%;background:#fff;display:inline-grid;place-content:center;cursor:pointer;
+}
+#fichaPilatesOverlay .ficha-checks input[type="checkbox"]:checked,
+#fichaPilatesOverlay .ficha-checks input[type="radio"]:checked{
+  border-color:#14594f;background:radial-gradient(circle,#14594f 0 43%,transparent 47%);
+}
+#fichaPilatesOverlay .ficha-checks input:focus-visible{outline:2px solid #8ab8aa;outline-offset:2px}
+#fichaPilatesOverlay textarea{
+  display:block;width:100%;min-height:90px;height:auto;max-height:none;overflow-y:hidden;
+  resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;
+  padding:12px;border:1px solid #cbd9d4;border-radius:7px;background:#fff;color:#263532;
+}
+#fichaPilatesOverlay .ficha-teste textarea{min-height:76px}
+#fichaPilatesOverlay .field textarea{margin-top:4px}
+#fichaPilatesOverlay textarea:focus{border-color:#14594f;outline:2px solid #14594f20}
