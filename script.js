@@ -482,7 +482,8 @@ async function carregarFinanceiro() {
 async function carregarPresencas() {
   let consulta = db.from("controle_presencas").select("*");
   if (!isAdmin) {
-    consulta = consulta.eq("modalidade", "Pilates").eq("created_by", usuarioAtual.id);
+    // Colaboradora pode consultar o histórico completo de frequência do Pilates.
+    consulta = consulta.eq("modalidade", "Pilates");
   }
   const { data, error } = await consulta.order("data_atendimento", { ascending: false });
 
@@ -1196,6 +1197,38 @@ function renderizarFinanceiro() {
 // FREQUÊNCIAS
 // ==========================================
 
+function contarFrequenciaPessoa(modalidade, pessoaId) {
+  const registros = presencas.filter(p =>
+    p.modalidade === modalidade &&
+    Number(modalidade === "Fisioterapia" ? p.paciente_id : p.aluno_id) === Number(pessoaId)
+  );
+  return {
+    presencas: registros.filter(p => p.status === "Presente").length,
+    faltas: registros.filter(p => p.status === "Falta").length,
+    justificadas: registros.filter(p => p.status === "Falta justificada").length,
+    reposicoesPendentes: registros.filter(p => p.status === "Reposição pendente").length,
+    reposicoesRealizadas: registros.filter(p => p.status === "Reposição realizada").length,
+    total: registros.length
+  };
+}
+
+function textoResumoFrequencia(modalidade, pessoaId) {
+  const c = contarFrequenciaPessoa(modalidade, pessoaId);
+  return `Presenças: ${c.presencas} • Faltas: ${c.faltas} • Justificadas: ${c.justificadas}` +
+    (modalidade === "Pilates" ? ` • Reposições pendentes: ${c.reposicoesPendentes} • Realizadas: ${c.reposicoesRealizadas}` : "") +
+    ` • Total: ${c.total}`;
+}
+
+function atualizarResumoFrequenciaFormulario(modalidade, pessoaId) {
+  const resumo = document.getElementById("resumoFrequenciaPessoa");
+  if (!resumo) return;
+  if (!pessoaId) {
+    resumo.textContent = "Selecione uma pessoa para consultar o histórico acumulado.";
+    return;
+  }
+  resumo.textContent = textoResumoFrequencia(modalidade, pessoaId);
+}
+
 function renderizarPresencas() {
   const tabelaFisio = document.querySelector("#attendanceFisioTable tbody");
   const tabelaPilates = document.querySelector("#attendancePilatesTable tbody");
@@ -1213,35 +1246,32 @@ function renderizarPresencas() {
   registrosFisio.forEach(function(item) {
     const pessoa = pacientes.find(p => Number(p.id) === Number(item.paciente_id));
     const linha = document.createElement("tr");
-
     linha.innerHTML = `
       <td>${esc(pessoa ? pessoa.nome : "Paciente não encontrado")}</td>
       <td>${formatarData(item.data_atendimento)}</td>
       <td>${esc(item.status)}</td>
+      <td>${esc(textoResumoFrequencia("Fisioterapia", item.paciente_id))}</td>
       <td>${esc(item.observacoes || "—")}</td>
     `;
-
     tabelaFisio.appendChild(linha);
   });
 
   registrosPilates.forEach(function(item) {
     const pessoa = alunos.find(a => Number(a.id) === Number(item.aluno_id));
     const linha = document.createElement("tr");
-
     linha.innerHTML = `
       <td>${esc(pessoa ? pessoa.nome : "Aluno não encontrado")}</td>
       <td>${formatarData(item.data_atendimento)}</td>
       <td>${esc(item.status)}</td>
+      <td>${esc(textoResumoFrequencia("Pilates", item.aluno_id))}</td>
       <td>${esc(item.observacoes || "—")}</td>
     `;
-
     tabelaPilates.appendChild(linha);
   });
 
   vazioFisio.hidden = registrosFisio.length > 0;
   vazioPilates.hidden = registrosPilates.length > 0;
 }
-
 // ==========================================
 // RELATÓRIOS
 // ==========================================
@@ -2315,10 +2345,13 @@ function campoPessoa(modalidade) {
   return `
     <div class="field full">
       <label>${modalidade === "Fisioterapia" ? "Paciente" : "Aluno"}</label>
-      <select name="pessoa_id" required>
+      <select name="pessoa_id" required onchange="atualizarResumoFrequenciaFormulario('${modalidade}', this.value)">
         <option value="">Selecione</option>
         ${lista.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join("")}
       </select>
+    </div>
+    <div class="field full resumo-frequencia" id="resumoFrequenciaPessoa">
+      Selecione uma pessoa para consultar o histórico acumulado.
     </div>
   `;
 }
