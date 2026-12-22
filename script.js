@@ -2016,7 +2016,7 @@ async function salvarProntuario() {
 // IMPRIMIR PRONTUÁRIO
 // ==========================================
 
-function imprimirProntuario() {
+async function imprimirProntuario() {
   if (!isAdmin) return alert("Somente Julio pode acessar os prontuários clínicos.");
   const select = document.getElementById("prontuarioPaciente");
   const pacienteId = select ? select.value : "";
@@ -2031,6 +2031,35 @@ function imprimirProntuario() {
     alert("Paciente não encontrado.");
     return;
   }
+
+  // Busca os dados salvos da Ficha Sociodemográfica do paciente.
+  const { data: fichaSocio, error: erroFichaSocio } = await db
+    .from("fichas_sociodemograficas")
+    .select("escolaridade, situacao_profissional, profissao, estado_civil, composicao_familiar, moradia")
+    .eq("paciente_id", pacienteId)
+    .maybeSingle();
+
+  if (erroFichaSocio) {
+    console.error("Erro ao carregar Ficha Sociodemográfica para impressão:", erroFichaSocio);
+    alert("Não foi possível carregar a Ficha Sociodemográfica para impressão: " + erroFichaSocio.message);
+    return;
+  }
+
+  const valorSocio = function(valor) {
+    return esc(valor || "Não informado").replace(/\\n/g, "<br>");
+  };
+
+  const secaoSociodemografica = `
+    <h2>Ficha Sociodemográfica</h2>
+    <section class="patient-data">
+      <p><strong>Escolaridade:</strong> ${valorSocio(fichaSocio?.escolaridade)}</p>
+      <p><strong>Situação profissional:</strong> ${valorSocio(fichaSocio?.situacao_profissional)}</p>
+      <p><strong>Profissão:</strong> ${valorSocio(fichaSocio?.profissao)}</p>
+      <p><strong>Estado civil:</strong> ${valorSocio(fichaSocio?.estado_civil)}</p>
+      <p><strong>Composição familiar:</strong> ${valorSocio(fichaSocio?.composicao_familiar)}</p>
+      <p><strong>Moradia:</strong> ${valorSocio(fichaSocio?.moradia)}</p>
+    </section>
+  `;
 
   const campos = [
     ["Anamnese", obterValor("prontuarioAnamnese")],
@@ -2109,6 +2138,8 @@ function imprimirProntuario() {
       <p><strong>Data de nascimento:</strong> ${esc(paciente.data_nascimento ? formatarData(paciente.data_nascimento) : "—")}</p>
       <p><strong>Data de emissão:</strong> ${formatarData(dataHoje())}</p>
     </div>
+
+    ${secaoSociodemografica}
 
     <h2>Dados clínicos</h2>
     ${secoes}
