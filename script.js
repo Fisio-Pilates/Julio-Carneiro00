@@ -1873,33 +1873,168 @@ function renderizarHistoricoProntuario() {
   evolucoesAtuais.forEach(function(evolucao) {
     const bloco = document.createElement("div");
     bloco.className = "item";
+    bloco.style.marginBottom = "14px";
 
     const titulo = document.createElement("b");
     titulo.textContent = "Evolução — " + formatarDataHora(evolucao.data_atendimento);
-
     bloco.appendChild(titulo);
 
-    const campos = [
-      ["Avaliação", evolucao.avaliacao],
-      ["Conduta", evolucao.plano]
-    ];
-
-    campos.forEach(function(campo) {
+    [["Avaliação", evolucao.avaliacao], ["Conduta", evolucao.plano]].forEach(function(campo) {
       if (!campo[1]) return;
-
       const paragrafo = document.createElement("p");
       const rotulo = document.createElement("strong");
-
       rotulo.textContent = campo[0] + ": ";
-
       paragrafo.appendChild(rotulo);
       paragrafo.appendChild(document.createTextNode(campo[1]));
       bloco.appendChild(paragrafo);
     });
 
+    const acoes = document.createElement("div");
+    acoes.style.display = "flex";
+    acoes.style.gap = "8px";
+    acoes.style.flexWrap = "wrap";
+    acoes.style.marginTop = "10px";
+
+    const editar = document.createElement("button");
+    editar.type = "button";
+    editar.className = "btn";
+    editar.textContent = "Editar";
+    editar.addEventListener("click", function() {
+      abrirEdicaoEvolucao(evolucao.id, bloco);
+    });
+
+    const excluir = document.createElement("button");
+    excluir.type = "button";
+    excluir.className = "btn";
+    excluir.textContent = "Excluir";
+    excluir.style.background = "#c65b55";
+    excluir.addEventListener("click", function() {
+      excluirEvolucaoClinica(evolucao.id);
+    });
+
+    acoes.appendChild(editar);
+    acoes.appendChild(excluir);
+    bloco.appendChild(acoes);
     historico.appendChild(bloco);
   });
   ajustarTodosCamposProntuario();
+}
+
+function abrirEdicaoEvolucao(id, bloco) {
+  if (!isAdmin) return alert("Somente Julio pode editar evoluções clínicas.");
+  const evolucao = evolucoesAtuais.find(item => String(item.id) === String(id));
+  if (!evolucao) return alert("Não foi possível localizar esta evolução.");
+
+  const editorExistente = bloco.querySelector(".editor-evolucao");
+  if (editorExistente) return;
+
+  const editor = document.createElement("div");
+  editor.className = "editor-evolucao";
+  editor.style.marginTop = "12px";
+
+  const labelAvaliacao = document.createElement("label");
+  labelAvaliacao.textContent = "Avaliação";
+  const campoAvaliacao = document.createElement("textarea");
+  campoAvaliacao.rows = 3;
+  campoAvaliacao.value = evolucao.avaliacao || "";
+  campoAvaliacao.style.width = "100%";
+
+  const labelConduta = document.createElement("label");
+  labelConduta.textContent = "Conduta";
+  labelConduta.style.display = "block";
+  labelConduta.style.marginTop = "10px";
+  const campoConduta = document.createElement("textarea");
+  campoConduta.rows = 3;
+  campoConduta.value = evolucao.plano || "";
+  campoConduta.style.width = "100%";
+
+  const acoes = document.createElement("div");
+  acoes.style.display = "flex";
+  acoes.style.gap = "8px";
+  acoes.style.flexWrap = "wrap";
+  acoes.style.marginTop = "10px";
+
+  const salvar = document.createElement("button");
+  salvar.type = "button";
+  salvar.className = "btn";
+  salvar.textContent = "Salvar edição";
+  salvar.addEventListener("click", function() {
+    atualizarEvolucaoClinica(id, campoAvaliacao.value, campoConduta.value, salvar);
+  });
+
+  const cancelar = document.createElement("button");
+  cancelar.type = "button";
+  cancelar.className = "btn";
+  cancelar.textContent = "Cancelar";
+  cancelar.style.background = "#687773";
+  cancelar.addEventListener("click", renderizarHistoricoProntuario);
+
+  acoes.appendChild(salvar);
+  acoes.appendChild(cancelar);
+  editor.appendChild(labelAvaliacao);
+  editor.appendChild(campoAvaliacao);
+  editor.appendChild(labelConduta);
+  editor.appendChild(campoConduta);
+  editor.appendChild(acoes);
+  bloco.appendChild(editor);
+}
+
+async function atualizarEvolucaoClinica(id, avaliacao, conduta, botao) {
+  if (!isAdmin) return alert("Somente Julio pode editar evoluções clínicas.");
+  const pacienteId = document.getElementById("prontuarioPaciente")?.value;
+  if (!pacienteId) return alert("Selecione um paciente.");
+
+  botao.disabled = true;
+  botao.textContent = "Salvando...";
+  try {
+    const { error } = await db
+      .from("evolucoes_clinicas")
+      .update({
+        avaliacao: avaliacao.trim() || null,
+        plano: conduta.trim() || null
+      })
+      .eq("id", id)
+      .eq("paciente_id", pacienteId);
+
+    if (error) throw error;
+    const item = evolucoesAtuais.find(e => String(e.id) === String(id));
+    if (item) {
+      item.avaliacao = avaliacao.trim() || null;
+      item.plano = conduta.trim() || null;
+    }
+    renderizarHistoricoProntuario();
+    alert("Evolução atualizada com sucesso!");
+  } catch (erro) {
+    console.error("Erro ao editar evolução:", erro);
+    alert("Não foi possível editar a evolução. " + erro.message);
+    botao.disabled = false;
+    botao.textContent = "Salvar edição";
+  }
+}
+
+async function excluirEvolucaoClinica(id) {
+  if (!isAdmin) return alert("Somente Julio pode excluir evoluções clínicas.");
+  const confirmar = confirm("Tem certeza de que deseja excluir somente esta evolução do histórico? Esta ação não poderá ser desfeita.");
+  if (!confirmar) return;
+
+  const pacienteId = document.getElementById("prontuarioPaciente")?.value;
+  if (!pacienteId) return alert("Selecione um paciente.");
+
+  try {
+    const { error } = await db
+      .from("evolucoes_clinicas")
+      .delete()
+      .eq("id", id)
+      .eq("paciente_id", pacienteId);
+
+    if (error) throw error;
+    evolucoesAtuais = evolucoesAtuais.filter(item => String(item.id) !== String(id));
+    renderizarHistoricoProntuario();
+    alert("Evolução excluída com sucesso.");
+  } catch (erro) {
+    console.error("Erro ao excluir evolução:", erro);
+    alert("Não foi possível excluir a evolução. " + erro.message);
+  }
 }
 
 // ==========================================
