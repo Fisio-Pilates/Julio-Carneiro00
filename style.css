@@ -675,3 +675,75 @@ select:focus {
 
 textarea { width:100%; min-height:90px; padding:11px; border:1px solid var(--line); border-radius:7px; outline:none; background:#fff; color:var(--ink); font:inherit; line-height:1.5; resize:none; overflow-y:hidden; }
 textarea:focus { border-color:var(--blue); }
+
+
+/* Campo único de profissão com pesquisa e lista suspensa */
+.cbo-combobox {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+.cbo-combobox input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 44px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+}
+.cbo-combobox input:focus {
+  border-color: var(--blue);
+}
+.cbo-seta {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 40px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0 6px 6px 0;
+  background: #f8faf9;
+  color: var(--deep);
+  font-size: 22px;
+  cursor: pointer;
+}
+.cbo-opcoes {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 230px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: 0 8px 22px #102c2c20;
+}
+.cbo-opcoes[hidden] {
+  display: none;
+}
+.cbo-opcao {
+  display: block;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-bottom: 1px solid #eef2f1;
+  background: #fff;
+  color: var(--text, #243b3b);
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cbo-opcao:hover,
+.cbo-opcao:focus {
+  background: #eaf5f2;
+  outline: none;
+}
+.cbo-sem-opcao {
+  padding: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
