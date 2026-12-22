@@ -2356,11 +2356,13 @@ function openForm(tipo) {
       campo("email", "email") +
       campo("endereco") +
       `<div class="field full cbo-field">
-        <label for="cboBusca">Profissão — escolha na lista abaixo</label>
+        <label for="cboFiltro">Buscar profissão</label>
+        <input id="cboFiltro" type="search" placeholder="Digite o nome da profissão para filtrar..." autocomplete="off">
+        <label for="cboBusca">Ou escolha na lista completa abaixo</label>
         <select id="cboBusca" name="cbo_ocupacao" size="8">
           <option value="">Carregando lista de profissões...</option>
         </select>
-        <small>A lista fica visível para selecionar sem precisar digitar.</small>
+        <small>Você pode digitar para localizar mais rápido ou escolher diretamente na lista.</small>
       </div>
       <div class="field">
         <label for="profissaoSelecionada">Profissão</label>
@@ -2385,11 +2387,13 @@ function openForm(tipo) {
       campo("email", "email") +
       campo("data_nascimento", "date") +
       `<div class="field full cbo-field">
-        <label for="cboBusca">Profissão — escolha na lista abaixo</label>
+        <label for="cboFiltro">Buscar profissão</label>
+        <input id="cboFiltro" type="search" placeholder="Digite o nome da profissão para filtrar..." autocomplete="off">
+        <label for="cboBusca">Ou escolha na lista completa abaixo</label>
         <select id="cboBusca" name="cbo_ocupacao" size="8">
           <option value="">Carregando lista de profissões...</option>
         </select>
-        <small>A lista fica visível para selecionar sem precisar digitar.</small>
+        <small>Você pode digitar para localizar mais rápido ou escolher diretamente na lista.</small>
       </div>
       <div class="field">
         <label for="profissaoSelecionada">Profissão</label>
@@ -2498,25 +2502,44 @@ function carregarTabelaCBO() {
 
 function configurarBuscaCBO(codigoInicial = "", profissaoInicial = "") {
   const listaProfissoes = document.getElementById("cboBusca");
+  const filtroProfissao = document.getElementById("cboFiltro");
   const campoProfissao = document.getElementById("profissaoSelecionada");
   const campoCodigo = document.getElementById("codigoCBO");
   if (!listaProfissoes || !campoProfissao || !campoCodigo) return;
 
   const codigoAnterior = codigoInicial || campoCodigo.value;
+  let todasProfissoes = [];
+
+  function atualizarListaProfissoes(termo = "") {
+    const busca = String(termo).trim().toLocaleLowerCase("pt-BR");
+    const codigoSelecionado = listaProfissoes.value;
+    const filtradas = todasProfissoes.filter(item =>
+      !busca || item.title.toLocaleLowerCase("pt-BR").includes(busca) || String(item.code).includes(busca)
+    );
+
+    listaProfissoes.innerHTML = '<option value="">Selecione uma profissão...</option>';
+    filtradas.forEach(item => {
+      const opcao = document.createElement("option");
+      opcao.value = item.code;
+      opcao.textContent = item.title + " — CBO " + item.code;
+      opcao.dataset.profissao = item.title;
+      listaProfissoes.appendChild(opcao);
+    });
+
+    if (codigoSelecionado && filtradas.some(item => String(item.code) === String(codigoSelecionado))) {
+      listaProfissoes.value = codigoSelecionado;
+    }
+    if (filtradas.length === 0) {
+      const opcao = document.createElement("option");
+      opcao.value = "";
+      opcao.textContent = "Nenhuma profissão encontrada.";
+      listaProfissoes.appendChild(opcao);
+    }
+  }
 
   carregarTabelaCBO().then(dados => {
-    listaProfissoes.innerHTML = '<option value="">Selecione uma profissão...</option>';
-
-    dados
-      .slice()
-      .sort((a, b) => a.title.localeCompare(b.title, "pt-BR"))
-      .forEach(item => {
-        const opcao = document.createElement("option");
-        opcao.value = item.code;
-        opcao.textContent = item.title;
-        opcao.dataset.profissao = item.title;
-        listaProfissoes.appendChild(opcao);
-      });
+    todasProfissoes = dados.slice().sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+    atualizarListaProfissoes();
 
     if (codigoAnterior) {
       listaProfissoes.value = String(codigoAnterior);
@@ -2532,6 +2555,12 @@ function configurarBuscaCBO(codigoInicial = "", profissaoInicial = "") {
   }).catch(() => {
     listaProfissoes.innerHTML = '<option value="">Não foi possível carregar a lista. Atualize a página.</option>';
   });
+
+  if (filtroProfissao) {
+    filtroProfissao.addEventListener("input", function() {
+      atualizarListaProfissoes(this.value);
+    });
+  }
 
   listaProfissoes.addEventListener("change", function() {
     const selecionada = this.options[this.selectedIndex];
