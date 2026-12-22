@@ -1855,8 +1855,6 @@ function obterValor(id) {
 }
 
 function limparCamposSOAP() {
-  preencherCampo("prontuarioSubjetivo", "");
-  preencherCampo("prontuarioObjetivo", "");
   preencherCampo("prontuarioAvaliacaoSOAP", "");
   preencherCampo("prontuarioConduta", "");
 }
@@ -1882,10 +1880,8 @@ function renderizarHistoricoProntuario() {
     bloco.appendChild(titulo);
 
     const campos = [
-      ["Subjetivo", evolucao.subjetivo],
-      ["Objetivo", evolucao.objetivo],
       ["Avaliação", evolucao.avaliacao],
-      ["Plano / Conduta", evolucao.plano]
+      ["Conduta", evolucao.plano]
     ];
 
     campos.forEach(function(campo) {
@@ -1953,8 +1949,8 @@ async function salvarProntuario() {
 
   const dadosSOAP = {
     paciente_id: Number(pacienteId),
-    subjetivo: obterValor("prontuarioSubjetivo") || null,
-    objetivo: obterValor("prontuarioObjetivo") || null,
+    subjetivo: null,
+    objetivo: null,
     avaliacao: obterValor("prontuarioAvaliacaoSOAP") || null,
     plano: obterValor("prontuarioConduta") || null
   };
@@ -2100,10 +2096,8 @@ async function imprimirProntuario() {
   const historico = evolucoesAtuais.map(function(evolucao) {
     return `<section>
       <h3>Evolução — ${esc(formatarDataHora(evolucao.data_atendimento))}</h3>
-      <p><strong>Subjetivo:</strong> ${esc(evolucao.subjetivo || "—").replace(/\\n/g, "<br>")}</p>
-      <p><strong>Objetivo:</strong> ${esc(evolucao.objetivo || "—").replace(/\\n/g, "<br>")}</p>
       <p><strong>Avaliação:</strong> ${esc(evolucao.avaliacao || "—").replace(/\\n/g, "<br>")}</p>
-      <p><strong>Plano / Conduta:</strong> ${esc(evolucao.plano || "—").replace(/\\n/g, "<br>")}</p>
+      <p><strong>Conduta:</strong> ${esc(evolucao.plano || "—").replace(/\\n/g, "<br>")}</p>
     </section>`;
   }).join("");
 
