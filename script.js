@@ -1575,19 +1575,23 @@ function imprimirProntuario() {
     <style>
       * { box-sizing: border-box; }
       body { font-family: Arial, Helvetica, sans-serif; color: #263532; margin: 25px auto; max-width: 900px; padding: 0 22px; line-height: 1.5; }
-      .letterhead { display: flex; align-items: center; gap: 18px; border-bottom: 3px solid #14594f; padding-bottom: 15px; margin-bottom: 22px; }
-      .letterhead img { width: 88px; height: 88px; object-fit: contain; background: #00665c; padding: 8px; border-radius: 10px; }
-      .brand h1 { margin: 0; color: #14594f; font-size: 23px; letter-spacing: .6px; }
-      .brand p { margin: 3px 0; font-size: 11px; letter-spacing: 1.2px; font-weight: bold; }
-      .brand small { display: block; color: #596a65; font-size: 10px; }
+      body { font-family: Arial, Helvetica, sans-serif; color: #263532; margin: 25px auto; max-width: 900px; padding: 0 22px; line-height: 1.5; background: #fff; }
+      .letterhead { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 22px; min-height: 150px; padding: 24px 30px; margin: 0 0 26px; border: 0; border-bottom: 5px solid #8ccfba; border-radius: 0 0 24px 24px; color: #fff; background: linear-gradient(112deg, #063e35 0%, #07594d 58%, #087766 100%); }
+      .letterhead::before { content: ""; position: absolute; z-index: -1; width: 360px; height: 360px; right: -105px; top: -220px; border: 22px solid rgba(222,255,244,.16); border-radius: 50%; box-shadow: 0 0 0 18px rgba(222,255,244,.06), 0 0 0 42px rgba(222,255,244,.035); }
+      .letterhead::after { content: ""; position: absolute; z-index: -1; width: 260px; height: 260px; right: 28px; bottom: -205px; border: 2px solid rgba(220,255,245,.20); border-radius: 50%; box-shadow: 0 0 0 18px rgba(220,255,245,.08), 0 0 0 38px rgba(220,255,245,.05); }
+      .letterhead img { width: 108px; height: 108px; flex: 0 0 108px; object-fit: contain; background: rgba(255,255,255,.10); padding: 5px; border: 1px solid rgba(255,255,255,.42); border-radius: 18px; box-shadow: 0 5px 18px rgba(0,0,0,.14); }
+      .brand { position: relative; z-index: 1; }
+      .brand h1 { margin: 0; color: #fff; font-size: 27px; letter-spacing: 1.1px; font-weight: 800; }
+      .brand p { margin: 6px 0 8px; color: #e3f7f0; font-size: 11px; letter-spacing: 2px; font-weight: bold; }
+      .brand small { display: block; color: #d1e9e1; font-size: 10px; }
       h2 { margin-top: 25px; color: #14594f; font-size: 17px; }
       h3 { margin: 0 0 8px; color: #244b43; font-size: 14px; }
       section { border-bottom: 1px solid #dce5e1; padding: 12px 0; page-break-inside: avoid; }
       p { margin: 5px 0; white-space: normal; overflow-wrap: anywhere; }
-      .patient-data { background: #f5f8f6; border: 1px solid #dce5e1; border-radius: 8px; padding: 12px 15px; }
-      footer { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dce5e1; color: #66736f; font-size: 10px; text-align: center; }
+      .patient-data { background: #f5f8f6; border: 1px solid #dce5e1; border-left: 4px solid #0b7564; border-radius: 8px; padding: 12px 15px; }
+      footer { margin-top: 28px; padding: 14px 12px 0; border-top: 2px solid #0b7564; color: #66736f; font-size: 10px; text-align: center; }
       @page { size: A4; margin: 14mm; }
-      @media print { body { margin: 0; max-width: none; padding: 0; } }
+      @media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } body { margin: 0; max-width: none; padding: 0; } .letterhead { break-inside: avoid; } }
     </style>
   </head>
   <body>
