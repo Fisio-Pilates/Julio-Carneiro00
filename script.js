@@ -805,7 +805,7 @@ async function abrirFichaPilates(alunoId) {
   alunoFichaPilatesAtual = aluno;
   fichaPilatesAtualId = null;
   document.getElementById("fichaPilatesAlunoNome").textContent = aluno.nome;
-  ["Queixa","Historico","Avaliacao","Objetivos","Observacoes"].forEach(k => document.getElementById("fichaPilates"+k).value = "");
+  ["Queixa","Historico","Avaliacao","Objetivos","Observacoes","Subjetivo","Objetivo","AvaliacaoSOAP","Conduta","Reavaliacao","Alta"].forEach(k => { const el=document.getElementById("fichaPilates"+k); if(el) el.value=""; });
   document.getElementById("fichaPilatesArquivos").value = "";
   document.getElementById("fichaPilatesArquivosSelecionados").textContent = "";
   document.getElementById("fichaPilatesMensagem").textContent = "";
@@ -824,6 +824,12 @@ async function abrirFichaPilates(alunoId) {
     document.getElementById("fichaPilatesAvaliacao").value = data.avaliacao || "";
     document.getElementById("fichaPilatesObjetivos").value = data.objetivos || "";
     document.getElementById("fichaPilatesObservacoes").value = data.observacoes || "";
+    document.getElementById("fichaPilatesSubjetivo").value = data.evolucao_subjetiva || "";
+    document.getElementById("fichaPilatesObjetivo").value = data.evolucao_objetiva || "";
+    document.getElementById("fichaPilatesAvaliacaoSOAP").value = data.evolucao_avaliacao || "";
+    document.getElementById("fichaPilatesConduta").value = data.evolucao_plano || "";
+    document.getElementById("fichaPilatesReavaliacao").value = data.reavaliacao || "";
+    document.getElementById("fichaPilatesAlta").value = data.encerramento || "";
   }
   await carregarAnexosFichaPilates();
 }
@@ -858,6 +864,12 @@ async function salvarFichaPilates() {
       avaliacao: document.getElementById("fichaPilatesAvaliacao").value.trim() || null,
       objetivos: document.getElementById("fichaPilatesObjetivos").value.trim() || null,
       observacoes: document.getElementById("fichaPilatesObservacoes").value.trim() || null,
+      evolucao_subjetiva: document.getElementById("fichaPilatesSubjetivo").value.trim() || null,
+      evolucao_objetiva: document.getElementById("fichaPilatesObjetivo").value.trim() || null,
+      evolucao_avaliacao: document.getElementById("fichaPilatesAvaliacaoSOAP").value.trim() || null,
+      evolucao_plano: document.getElementById("fichaPilatesConduta").value.trim() || null,
+      reavaliacao: document.getElementById("fichaPilatesReavaliacao").value.trim() || null,
+      encerramento: document.getElementById("fichaPilatesAlta").value.trim() || null,
       created_by: alunoFichaPilatesAtual.created_by || usuarioAtual.id,
       updated_by: usuarioAtual.id, updated_at: new Date().toISOString()
     };
