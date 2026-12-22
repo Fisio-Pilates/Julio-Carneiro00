@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="#00665c" />
+    <item android:drawable="#000000" />
     <item
-        android:drawable="@drawable/logo_julio_original"
+        android:drawable="@drawable/logo_original_branca"
         android:gravity="center"
         android:width="512dp"
         android:height="512dp" />
