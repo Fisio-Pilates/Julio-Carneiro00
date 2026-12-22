@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JULIO CARNEIRO | Sistema de Gestão</title>
   <meta name="theme-color" content="#004f49">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Julio Carneiro">
   <meta name="description" content="Sistema de gestão de Fisioterapia e Studio Pilates.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="logo-jc.svg">
-  <link rel="apple-touch-icon" href="logo-jc.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
 
 <style>
@@ -84,6 +87,7 @@
       <input id="loginPassword" type="password" required placeholder="Sua senha">
 
       <button class="btn" type="submit">Entrar</button>
+      <button class="btn" type="button" id="installAppButton" hidden>Instalar aplicativo</button>
       <p id="loginMessage"></p>
     </form>
   </div>
@@ -1058,12 +1062,46 @@
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./service-worker.js")
+    navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" })
+      .then(function (registration) {
+        registration.update().catch(function () {});
+      })
       .catch(function (error) {
         console.error("Erro ao registrar o aplicativo:", error);
       });
   });
 }
+</script>
+
+<script>
+(function () {
+  let eventoInstalacaoPendente = null;
+  const botaoInstalar = document.getElementById("installAppButton");
+
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    eventoInstalacaoPendente = event;
+    if (botaoInstalar) botaoInstalar.hidden = false;
+  });
+
+  if (botaoInstalar) {
+    botaoInstalar.addEventListener("click", async function () {
+      if (!eventoInstalacaoPendente) {
+        alert("Para instalar, abra o menu do Chrome (⋮) e escolha 'Instalar app' ou 'Adicionar à tela inicial'.");
+        return;
+      }
+      eventoInstalacaoPendente.prompt();
+      await eventoInstalacaoPendente.userChoice;
+      eventoInstalacaoPendente = null;
+      botaoInstalar.hidden = true;
+    });
+  }
+
+  window.addEventListener("appinstalled", function () {
+    eventoInstalacaoPendente = null;
+    if (botaoInstalar) botaoInstalar.hidden = true;
+  });
+})();
 </script>
 
 </body>

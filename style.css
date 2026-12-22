@@ -786,3 +786,72 @@ textarea:focus { border-color:var(--blue); }
 #fichaPilatesOverlay .ficha-teste textarea{min-height:76px}
 #fichaPilatesOverlay .field textarea{margin-top:4px}
 #fichaPilatesOverlay textarea:focus{border-color:#14594f;outline:2px solid #14594f20}
+
+
+/* Navegação e layout próprios para celular */
+@media (max-width: 520px) {
+  .app { display: block; }
+  .sidebar {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 10px 10px 8px;
+    display: flex;
+    flex-direction: column;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    text-align: left;
+    padding: 2px 4px 10px;
+  }
+  .brand img { width: 42px !important; height: 42px; }
+  .brand h2, .brand p { display: block; }
+  .brand h2 { font-size: 14px; }
+  .brand p { font-size: 9px; margin-top: 2px; }
+  .nav {
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+    width: 100%;
+    padding: 9px 0 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav button {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    font-size: 12px;
+    text-align: center;
+    padding: 9px 11px;
+    margin: 0;
+  }
+  .nav button::first-letter { font-size: inherit; }
+  .logout-button {
+    flex: 0 0 auto;
+    width: 100%;
+    margin-top: 7px;
+    padding: 9px;
+  }
+  .main {
+    margin-left: 0;
+    width: 100%;
+    padding: 15px 12px 28px;
+  }
+  .top { gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .hello h1 { font-size: 20px; }
+  .user { margin-left: auto; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 620px; }
+  .panel { padding: 13px; }
+  .section-title { flex-wrap: wrap; }
+  .section-title .btn { white-space: normal; }
+}
