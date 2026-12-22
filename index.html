@@ -520,6 +520,35 @@
         </div>
       </div>
 
+
+      <div id="fichaPilatesOverlay" hidden style="position:fixed;inset:0;background:rgba(12,25,23,.65);z-index:9999;overflow:auto;padding:20px;">
+        <div style="max-width:900px;margin:20px auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 15px 50px rgba(0,0,0,.25);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div><h2 style="margin:0;">Ficha de avaliação — Pilates</h2><p id="fichaPilatesAlunoNome" style="margin:6px 0 0;color:#61716d;"></p></div>
+            <button type="button" class="btn secondary" onclick="fecharFichaPilates()">Fechar</button>
+          </div>
+          <div class="fields" style="margin-top:20px;">
+            <div class="field full"><label for="fichaPilatesQueixa">Queixa principal / motivo da procura</label><textarea id="fichaPilatesQueixa" rows="3"></textarea></div>
+            <div class="field full"><label for="fichaPilatesHistorico">Histórico de saúde e informações importantes</label><textarea id="fichaPilatesHistorico" rows="4"></textarea></div>
+            <div class="field full"><label for="fichaPilatesAvaliacao">Avaliação física e funcional (postura, mobilidade, equilíbrio, força etc.)</label><textarea id="fichaPilatesAvaliacao" rows="5"></textarea></div>
+            <div class="field full"><label for="fichaPilatesObjetivos">Objetivos e planejamento das aulas</label><textarea id="fichaPilatesObjetivos" rows="4"></textarea></div>
+            <div class="field full"><label for="fichaPilatesObservacoes">Observações / evolução</label><textarea id="fichaPilatesObservacoes" rows="4"></textarea></div>
+          </div>
+          <div class="panel" style="margin-top:18px;">
+            <h3>Fotos e documentos da avaliação</h3>
+            <p>Fotografe as folhas preenchidas pelo celular ou selecione imagens e documentos. Até 10 MB por arquivo.</p>
+            <input id="fichaPilatesArquivos" type="file" accept="image/*,.pdf,.doc,.docx" multiple capture="environment">
+            <div id="fichaPilatesArquivosSelecionados" style="margin-top:10px;font-size:13px;color:#52635f;"></div>
+            <h4 style="margin:18px 0 8px;">Arquivos já anexados</h4>
+            <div id="fichaPilatesAnexos" class="empty">Carregando anexos...</div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
+            <button type="button" class="btn" id="salvarFichaPilatesBtn" onclick="salvarFichaPilates()">Salvar ficha</button>
+            <button type="button" class="btn secondary" onclick="fecharFichaPilates()">Concluir</button>
+          </div>
+          <p id="fichaPilatesMensagem" role="status"></p>
+        </div>
+      </div>
     </section>
 
     <!-- FINANCEIRO -->
