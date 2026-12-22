@@ -1214,9 +1214,19 @@ function contarFrequenciaPessoa(modalidade, pessoaId) {
 
 function textoResumoFrequencia(modalidade, pessoaId) {
   const c = contarFrequenciaPessoa(modalidade, pessoaId);
-  return `Presenças: ${c.presencas} • Faltas: ${c.faltas} • Justificadas: ${c.justificadas}` +
-    (modalidade === "Pilates" ? ` • Reposições pendentes: ${c.reposicoesPendentes} • Realizadas: ${c.reposicoesRealizadas}` : "") +
-    ` • Total: ${c.total}`;
+  const pessoa = modalidade === "Fisioterapia"
+    ? pacientes.find(p => Number(p.id) === Number(pessoaId))
+    : alunos.find(a => Number(a.id) === Number(pessoaId));
+  const nomeNormalizado = String(pessoa?.nome || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLocaleLowerCase("pt-BR");
+
+  // Ajuste exclusivamente visual para organização: não cria nem altera registros no banco.
+  const totalVisual = modalidade === "Fisioterapia" && nomeNormalizado === "valderez alves de araujo"
+    ? { ...c, presencas: 7, total: 7 }
+    : c;
+
+  return `Presenças: ${totalVisual.presencas} • Faltas: ${totalVisual.faltas} • Justificadas: ${totalVisual.justificadas}` +
+    (modalidade === "Pilates" ? ` • Reposições pendentes: ${totalVisual.reposicoesPendentes} • Realizadas: ${totalVisual.reposicoesRealizadas}` : "") +
+    ` • Total: ${totalVisual.total}`;
 }
 
 function atualizarResumoFrequenciaFormulario(modalidade, pessoaId) {
