@@ -342,6 +342,90 @@ async function carregarPacientes() {
   renderizarPacientes();
 }
 
+function atualizarSeletorAnexosPilates() {
+  const select = document.getElementById("alunoAnexosPilatesSelect");
+  if (!select) return;
+  const selecionado = select.value;
+  select.innerHTML = '<option value="">Selecione um aluno</option>';
+  alunos.forEach(aluno => {
+    const option = document.createElement("option");
+    option.value = aluno.id;
+    option.textContent = aluno.nome;
+    select.appendChild(option);
+  });
+  if (alunos.some(a => String(a.id) === String(selecionado))) select.value = selecionado;
+}
+
+async function carregarAnexosPainelPilates() {
+  const select = document.getElementById("alunoAnexosPilatesSelect");
+  const caixa = document.getElementById("historicoAnexosPainelPilates");
+  const alunoId = select?.value;
+  if (!alunoId) { caixa.textContent = "Selecione um aluno para consultar os anexos."; return; }
+  caixa.textContent = "Carregando anexos...";
+  const {data,error} = await db.from("anexos_fichas_pilates").select("*").eq("aluno_id",alunoId).order("created_at",{ascending:false});
+  if (error) { caixa.textContent = "Não foi possível consultar os anexos: " + error.message; return; }
+  caixa.innerHTML = "";
+  if (!data?.length) { caixa.textContent = "Nenhum arquivo anexado para este aluno."; return; }
+  data.forEach(anexo => {
+    const linha = document.createElement("div");
+    linha.style.cssText = "display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #e8eeee;";
+    const nome = document.createElement("span");
+    nome.textContent = anexo.nome_arquivo + " • " + new Date(anexo.created_at).toLocaleDateString("pt-BR");
+    const abrir = document.createElement("button");
+    abrir.type = "button"; abrir.className = "btn secondary"; abrir.textContent = "Abrir arquivo";
+    abrir.addEventListener("click", async () => {
+      const {data:link,error:linkError} = await db.storage.from("pilates-avaliacoes").createSignedUrl(anexo.storage_path,60);
+      if (linkError) return alert("Não foi possível abrir o arquivo: " + linkError.message);
+      window.open(link.signedUrl,"_blank","noopener");
+    });
+    linha.append(nome,abrir); caixa.appendChild(linha);
+  });
+}
+
+async function enviarArquivosPainelPilates() {
+  const alunoId = document.getElementById("alunoAnexosPilatesSelect")?.value;
+  const campo = document.getElementById("arquivosPainelPilates");
+  const mensagem = document.getElementById("mensagemAnexosPainelPilates");
+  const botao = document.getElementById("enviarArquivosPainelPilatesBtn");
+  const aluno = alunos.find(a => String(a.id) === String(alunoId));
+  if (!aluno) return alert("Selecione um aluno antes de anexar arquivos.");
+  if (!isAdmin && !mariaPodeGerenciarTodosAlunosPilates() && aluno.created_by !== usuarioAtual.id) return alert("Você não tem permissão para anexar arquivos a este aluno.");
+  const arquivos = Array.from(campo.files || []);
+  if (!arquivos.length) return alert("Selecione ou fotografe pelo menos um arquivo.");
+  const invalido = arquivos.find(f => f.size > 10 * 1024 * 1024);
+  if (invalido) return alert("Cada arquivo deve ter no máximo 10 MB: " + invalido.name);
+  botao.disabled = true; mensagem.textContent = "Enviando arquivos...";
+  try {
+    for (const arquivo of arquivos) {
+      const ext = (arquivo.name.split(".").pop() || "arquivo").replace(/[^a-z0-9]/gi,"").toLowerCase();
+      const caminho = aluno.id + "/" + usuarioAtual.id + "/" + Date.now() + "_" + crypto.randomUUID() + "." + ext;
+      const {error:uploadError} = await db.storage.from("pilates-avaliacoes").upload(caminho,arquivo,{upsert:false,contentType:arquivo.type || "application/octet-stream"});
+      if (uploadError) throw uploadError;
+      const {error:metaError} = await db.from("anexos_fichas_pilates").insert({
+        aluno_id: aluno.id, storage_path: caminho, nome_arquivo: arquivo.name,
+        mime_type: arquivo.type || null, tamanho_bytes: arquivo.size, uploaded_by: usuarioAtual.id
+      });
+      if (metaError) throw metaError;
+    }
+    campo.value = "";
+    document.getElementById("arquivosPainelPilatesSelecionados").textContent = "Arquivos enviados com sucesso.";
+    mensagem.textContent = "Anexos salvos.";
+    await carregarAnexosPainelPilates();
+  } catch (e) {
+    console.error("Erro ao anexar arquivo de Pilates:",e);
+    mensagem.textContent = "Falha no envio: " + (e.message || "verifique as permissões.");
+  } finally { botao.disabled = false; }
+}
+
+document.addEventListener("change", function(event) {
+  if (event.target?.id !== "arquivosPainelPilates") return;
+  const files = Array.from(event.target.files || []);
+  const bad = files.find(f => f.size > 10 * 1024 * 1024);
+  if (bad) { alert("Cada arquivo deve ter no máximo 10 MB."); event.target.value = ""; return; }
+  document.getElementById("arquivosPainelPilatesSelecionados").textContent =
+    files.length ? files.map(f => f.name).join(" • ") : "Você pode tirar uma foto pelo celular ou escolher arquivos do dispositivo.";
+});
+
 async function carregarAlunos() {
   let consulta = db.from("alunos_pilates").select("*").order("nome");
   if (!isAdmin && !mariaPodeGerenciarTodosAlunosPilates()) consulta = consulta.eq("created_by", usuarioAtual.id);
@@ -353,6 +437,7 @@ async function carregarAlunos() {
 
   alunos = data || [];
   renderizarAlunos();
+  atualizarSeletorAnexosPilates();
 }
 
 async function carregarAgendamentos() {
