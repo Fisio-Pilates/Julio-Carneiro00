@@ -1491,7 +1491,6 @@ function imprimirProntuario() {
   }
 
   const paciente = pacientes.find(p => Number(p.id) === Number(pacienteId));
-
   if (!paciente) {
     alert("Paciente não encontrado.");
     return;
@@ -1506,26 +1505,21 @@ function imprimirProntuario() {
   ];
 
   const secoes = campos.map(function(campo) {
-    return `
-      <section>
-        <h3>${esc(campo[0])}</h3>
-        <p>${esc(campo[1] || "Não preenchido").replace(/\n/g, "<br>")}</p>
-      </section>
-    `;
+    return `<section><h3>${esc(campo[0])}</h3><p>${esc(campo[1] || "Não preenchido").replace(/\\n/g, "<br>")}</p></section>`;
   }).join("");
 
   const historico = evolucoesAtuais.map(function(evolucao) {
-    return `
-      <section>
-        <h3>Evolução — ${esc(formatarDataHora(evolucao.data_atendimento))}</h3>
-        <p><strong>Subjetivo:</strong> ${esc(evolucao.subjetivo || "—").replace(/\n/g, "<br>")}</p>
-        <p><strong>Objetivo:</strong> ${esc(evolucao.objetivo || "—").replace(/\n/g, "<br>")}</p>
-        <p><strong>Avaliação:</strong> ${esc(evolucao.avaliacao || "—").replace(/\n/g, "<br>")}</p>
-        <p><strong>Plano / Conduta:</strong> ${esc(evolucao.plano || "—").replace(/\n/g, "<br>")}</p>
-      </section>
-    `;
+    return `<section>
+      <h3>Evolução — ${esc(formatarDataHora(evolucao.data_atendimento))}</h3>
+      <p><strong>Subjetivo:</strong> ${esc(evolucao.subjetivo || "—").replace(/\\n/g, "<br>")}</p>
+      <p><strong>Objetivo:</strong> ${esc(evolucao.objetivo || "—").replace(/\\n/g, "<br>")}</p>
+      <p><strong>Avaliação:</strong> ${esc(evolucao.avaliacao || "—").replace(/\\n/g, "<br>")}</p>
+      <p><strong>Plano / Conduta:</strong> ${esc(evolucao.plano || "—").replace(/\\n/g, "<br>")}</p>
+    </section>`;
   }).join("");
 
+  const logoUrl = new URL("logo-julio.png", window.location.href).href;
+  const enderecoClinica = "Boqueirão de Gurinhém, S/N, BR-230 km 89, Gurinhém – PB, CEP 58356-000";
   const janela = window.open("", "_blank");
 
   if (!janela) {
@@ -1533,61 +1527,71 @@ function imprimirProntuario() {
     return;
   }
 
-  janela.document.write(`
-    <!DOCTYPE html>
-    <html lang="pt-BR">
-    <head>
-      <meta charset="UTF-8">
-      <title>Prontuário Clínico</title>
-      <style>
-        body {
-          font-family: Arial, sans-serif;
-          color: #222;
-          margin: 35px;
-          line-height: 1.5;
-        }
-        h1 {
-          color: #004f49;
-          border-bottom: 2px solid #004f49;
-          padding-bottom: 10px;
-        }
-        h2 { margin-top: 28px; color: #004f49; }
-        h3 { margin-bottom: 8px; color: #333; }
-        section {
-          border-bottom: 1px solid #ddd;
-          padding: 10px 0;
-          page-break-inside: avoid;
-        }
-        p {
-          white-space: normal;
-          overflow-wrap: anywhere;
-        }
-        @media print {
-          body { margin: 15mm; }
-        }
-      </style>
-    </head>
-    <body>
-      <h1>Prontuário Clínico</h1>
-      <h2>${esc(paciente.nome)}</h2>
+  janela.document.write(`<!DOCTYPE html>
+  <html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prontuário Clínico — ${esc(paciente.nome)}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { font-family: Arial, Helvetica, sans-serif; color: #263532; margin: 25px auto; max-width: 900px; padding: 0 22px; line-height: 1.5; }
+      .letterhead { display: flex; align-items: center; gap: 18px; border-bottom: 3px solid #14594f; padding-bottom: 15px; margin-bottom: 22px; }
+      .letterhead img { width: 88px; height: 88px; object-fit: contain; }
+      .brand h1 { margin: 0; color: #14594f; font-size: 23px; letter-spacing: .6px; }
+      .brand p { margin: 3px 0; font-size: 11px; letter-spacing: 1.2px; font-weight: bold; }
+      .brand small { display: block; color: #596a65; font-size: 10px; }
+      h2 { margin-top: 25px; color: #14594f; font-size: 17px; }
+      h3 { margin: 0 0 8px; color: #244b43; font-size: 14px; }
+      section { border-bottom: 1px solid #dce5e1; padding: 12px 0; page-break-inside: avoid; }
+      p { margin: 5px 0; white-space: normal; overflow-wrap: anywhere; }
+      .patient-data { background: #f5f8f6; border: 1px solid #dce5e1; border-radius: 8px; padding: 12px 15px; }
+      footer { margin-top: 28px; padding-top: 10px; border-top: 1px solid #dce5e1; color: #66736f; font-size: 10px; text-align: center; }
+      @page { size: A4; margin: 14mm; }
+      @media print { body { margin: 0; max-width: none; padding: 0; } }
+    </style>
+  </head>
+  <body>
+    <header class="letterhead">
+      <img src="${logoUrl}" alt="Logo JULIO CARNEIRO">
+      <div class="brand">
+        <h1>JULIO CARNEIRO</h1>
+        <p>FISIOTERAPIA E STUDIO PILATES</p>
+        <small>${enderecoClinica}</small>
+      </div>
+    </header>
+
+    <h2>Prontuário Clínico</h2>
+    <div class="patient-data">
+      <p><strong>Paciente:</strong> ${esc(paciente.nome)}</p>
       <p><strong>Telefone:</strong> ${esc(paciente.telefone || "—")}</p>
       <p><strong>E-mail:</strong> ${esc(paciente.email || "—")}</p>
       <p><strong>Data de nascimento:</strong> ${esc(paciente.data_nascimento ? formatarData(paciente.data_nascimento) : "—")}</p>
+      <p><strong>Data de emissão:</strong> ${formatarData(dataHoje())}</p>
+    </div>
 
-      <h2>Dados clínicos</h2>
-      ${secoes}
+    <h2>Dados clínicos</h2>
+    ${secoes}
 
-      <h2>Histórico de evoluções SOAP</h2>
-      ${historico || "<p>Nenhuma evolução registrada.</p>"}
+    <h2>Histórico de evoluções SOAP</h2>
+    ${historico || "<p>Nenhuma evolução registrada.</p>"}
 
-      <script>
-        window.onload = function() {
-          window.print();
-        };
-      <\/script>
-    </body>
-    </html>
-  `);
+    <footer>JULIO CARNEIRO • Fisioterapia e Studio Pilates<br>${enderecoClinica}</footer>
+
+    <script>
+      window.addEventListener("load", function() {
+        const logo = document.querySelector(".letterhead img");
+        const imprimir = function() { setTimeout(function() { window.print(); }, 250); };
+        if (logo && !logo.complete) {
+          logo.addEventListener("load", imprimir, { once: true });
+          logo.addEventListener("error", imprimir, { once: true });
+        } else {
+          imprimir();
+        }
+      });
+    <\\/script>
+  </body>
+  </html>`);
 
   janela.document.close();
 }
