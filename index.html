@@ -28,6 +28,27 @@
 .cbo-field small { display:block; margin-top:6px; color:#687773; }
 </style>
 
+
+<style>
+.ficha-pilates-overlay{position:fixed;inset:0;background:rgba(12,25,23,.68);z-index:9999;overflow:auto;padding:18px}
+.ficha-pilates-modal{max-width:1050px;margin:14px auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 15px 50px rgba(0,0,0,.25);color:#263532}
+.ficha-pilates-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e0e8e5;padding-bottom:12px}
+.ficha-pilates-topo h2{margin:0;color:#14594f}.ficha-pilates-topo p{margin:5px 0;color:#66736f}
+.ficha-pilates-cabecalho{display:flex;align-items:center;gap:18px;padding:18px 0;border-bottom:3px solid #14594f;margin-bottom:18px}
+.ficha-pilates-cabecalho img{width:92px;height:92px;object-fit:contain;background:#00665c;padding:7px;border-radius:12px}
+.ficha-pilates-cabecalho h2{margin:0;color:#14594f}.ficha-pilates-cabecalho p{margin:3px 0;font-size:12px}
+.ficha-pilates-form section,.ficha-anexos{border:1px solid #dce5e1;border-radius:10px;padding:16px;margin:14px 0}
+.ficha-pilates-form section h3,.ficha-anexos h3{color:#14594f;font-size:15px;margin:0 0 14px;border-bottom:1px solid #dce5e1;padding-bottom:8px}
+.ficha-pilates-form h4{font-size:13px;margin:14px 0 8px;color:#31564e}
+.ficha-checks{display:flex;flex-wrap:wrap;gap:10px 18px;margin:8px 0 14px}
+.ficha-checks label{display:flex;align-items:center;gap:5px;font-size:13px}
+.ficha-checks input{width:auto}
+.ficha-teste{padding:10px 0;border-bottom:1px solid #e8eeeb}.ficha-teste textarea{width:100%;margin-top:7px}
+.ficha-movimentos input{min-width:90px;width:100%}
+.ficha-assinatura{text-align:center;margin:30px auto 15px;line-height:1.7}
+.ficha-pilates-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:650px){.ficha-pilates-modal{padding:14px}.ficha-pilates-cabecalho{align-items:flex-start}.ficha-pilates-cabecalho img{width:68px;height:68px}.ficha-pilates-overlay{padding:5px}}
+</style>
 </head>
 <body>
 
@@ -565,53 +586,94 @@
       </div>
 
 
-      <div id="fichaPilatesOverlay" hidden style="position:fixed;inset:0;background:rgba(12,25,23,.65);z-index:9999;overflow:auto;padding:20px;">
-        <div style="max-width:900px;margin:20px auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 15px 50px rgba(0,0,0,.25);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <div><h2 style="margin:0;">Ficha de avaliação — Pilates</h2><p id="fichaPilatesAlunoNome" style="margin:6px 0 0;color:#61716d;"></p></div>
-            <button type="button" class="btn secondary" onclick="fecharFichaPilates()">Fechar</button>
-          </div>
-          <div class="fields" style="margin-top:20px;">
-            <div class="field full"><label for="fichaPilatesQueixa">Queixa principal / motivo da procura</label><textarea id="fichaPilatesQueixa" rows="3"></textarea></div>
-            <div class="field full"><label for="fichaPilatesHistorico">Histórico de saúde e informações importantes</label><textarea id="fichaPilatesHistorico" rows="4"></textarea></div>
-            <div class="field full"><label for="fichaPilatesAvaliacao">Avaliação física e funcional (postura, mobilidade, equilíbrio, força etc.)</label><textarea id="fichaPilatesAvaliacao" rows="5"></textarea></div>
-            <div class="field full"><label for="fichaPilatesObjetivos">Objetivos e planejamento das aulas</label><textarea id="fichaPilatesObjetivos" rows="4"></textarea></div>
-            <div class="field full"><label for="fichaPilatesObservacoes">Observações gerais</label><textarea id="fichaPilatesObservacoes" rows="4" placeholder="Anotações complementares..."></textarea></div>
-          </div>
-          <div class="panel" style="margin-top:18px;">
-            <h3>4. Evolução das aulas (registro por atendimento)</h3>
-            <p>Registre o relato do aluno, observações, avaliação e conduta em cada sessão.</p>
-            <div class="fields">
-              <div class="field full"><label for="fichaPilatesSubjetivo">S — Relato do aluno</label><textarea id="fichaPilatesSubjetivo" rows="3" placeholder="Como o aluno relata estar se sentindo? Dores, dificuldades ou melhoras..."></textarea></div>
-              <div class="field full"><label for="fichaPilatesObjetivo">O — Observações da aula</label><textarea id="fichaPilatesObjetivo" rows="3" placeholder="Exercícios realizados, postura, mobilidade, equilíbrio e desempenho observado..."></textarea></div>
-              <div class="field full"><label for="fichaPilatesAvaliacaoSOAP">A — Avaliação da evolução</label><textarea id="fichaPilatesAvaliacaoSOAP" rows="3" placeholder="Evolução percebida e resposta às atividades..."></textarea></div>
-              <div class="field full"><label for="fichaPilatesConduta">P — Planejamento / próxima aula</label><textarea id="fichaPilatesConduta" rows="3" placeholder="Ajustes, orientações e planejamento para a próxima sessão..."></textarea></div>
-            </div>
-          </div>
-          <div class="panel" style="margin-top:18px;">
-            <h3>5. Reavaliação</h3>
-            <div class="field full"><label for="fichaPilatesReavaliacao">Resultados e observações da reavaliação</label><textarea id="fichaPilatesReavaliacao" rows="4" placeholder="Registre mudanças, resultados e novos objetivos..."></textarea></div>
-          </div>
-          <div class="panel" style="margin-top:18px;">
-            <h3>6. Encerramento / alta do Pilates</h3>
-            <div class="field full"><label for="fichaPilatesAlta">Registro de encerramento</label><textarea id="fichaPilatesAlta" rows="4" placeholder="Motivo do encerramento, orientações e observações finais, quando aplicável..."></textarea></div>
-          </div>
-          <div class="panel" style="margin-top:18px;">
-            <h3>Fotos e documentos da avaliação</h3>
-            <p>Fotografe as folhas preenchidas pelo celular ou selecione imagens e documentos. Até 10 MB por arquivo.</p>
-            <input id="fichaPilatesArquivos" type="file" accept="image/*,.pdf,.doc,.docx" multiple capture="environment">
-            <div id="fichaPilatesArquivosSelecionados" style="margin-top:10px;font-size:13px;color:#52635f;"></div>
-            <h4 style="margin:18px 0 8px;">Arquivos já anexados</h4>
-            <div id="fichaPilatesAnexos" class="empty">Carregando anexos...</div>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
-            <button type="button" class="btn" id="salvarFichaPilatesBtn" onclick="salvarFichaPilates()">Salvar ficha</button>
-            <button type="button" class="btn secondary" onclick="fecharFichaPilates()">Concluir</button>
-          </div>
-          <p id="fichaPilatesMensagem" role="status"></p>
+      <div id="fichaPilatesOverlay" hidden class="ficha-pilates-overlay">
+  <div class="ficha-pilates-modal">
+    <div class="ficha-pilates-topo">
+      <div><h2>Avaliação Funcional Pilates Solo</h2><p id="fichaPilatesAlunoNome"></p></div>
+      <button type="button" class="btn secondary" onclick="fecharFichaPilates()">Fechar</button>
+    </div>
+    <div class="ficha-pilates-cabecalho">
+      <img src="logo-julio.svg" alt="Logo JULIO CARNEIRO">
+      <div><h2>JULIO CARNEIRO</h2><strong>FISIOTERAPIA E STUDIO PILATES</strong><p>BR 230 - Km 90 – Boqueirão de Gurinhém PB</p><p>Cel.: (83) 98197-0099 / e-mail: julliussouza@gmail.com</p><p>Instagram: @juliocarneiro_fisio</p></div>
+    </div>
+    <div id="fichaPilatesFormulario" class="ficha-pilates-form">
+      <section><h3>IDENTIFICAÇÃO</h3><div class="fields">
+        <div class="field full"><label>Nome completo</label><input data-ficha="nomeCompleto" type="text"></div>
+        <div class="field"><label>Telefone</label><input data-ficha="telefone" type="text"></div>
+        <div class="field"><label>Celular</label><input data-ficha="celular" type="text"></div>
+        <div class="field"><label>Idade</label><input data-ficha="idade" type="number" min="0"></div>
+        <div class="field"><label>Data de nascimento</label><input data-ficha="dataNascimento" type="date"></div>
+        <div class="field"><label>Ocupação</label><input data-ficha="ocupacao" type="text"></div>
+        <div class="field"><label>Peso (kg)</label><input data-ficha="peso" type="number" step="0.1"></div>
+        <div class="field"><label>Altura (m)</label><input data-ficha="altura" type="number" step="0.01"></div>
+        <div class="field"><label>Sexo</label><select data-ficha="sexo"><option value="">Selecione</option><option>Masculino</option><option>Feminino</option></select></div>
+        <div class="field"><label>Estado civil</label><input data-ficha="estadoCivil" type="text"></div>
+        <div class="field"><label>Escolaridade</label><input data-ficha="escolaridade" type="text"></div>
+        <div class="field"><label>Cor</label><select data-ficha="cor"><option value="">Selecione</option><option>Negra</option><option>Branca</option><option>Parda</option></select></div>
+        <div class="field"><label>Dominância</label><select data-ficha="dominancia"><option value="">Selecione</option><option>Direita</option><option>Esquerda</option><option>Ambidestro</option></select></div>
+      </div></section>
+      <section><h3>HISTÓRIA E DIAGNÓSTICO</h3><div class="fields">
+        <div class="field full"><label>1. Diagnóstico médico</label><textarea data-ficha="diagnosticoMedico" rows="2"></textarea></div>
+        <div class="field full"><label>2. Diagnóstico cinético-funcional</label><textarea data-ficha="diagnosticoCinetico" rows="2"></textarea></div>
+        <div class="field full"><label>3. Anamnese</label><textarea data-ficha="anamnese" rows="3"></textarea></div>
+        <div class="field full"><label>4. Queixa</label><textarea data-ficha="queixa" rows="2"></textarea></div>
+        <div class="field full"><label>5. Principal</label><textarea data-ficha="principal" rows="2"></textarea></div>
+        <div class="field full"><label>6. HDA</label><textarea data-ficha="hda" rows="3"></textarea></div>
+      </div></section>
+      <section><h3>ANTECEDENTES PESSOAIS E DOENÇAS ASSOCIADAS</h3>
+        <div class="ficha-checks">
+          <label><input type="checkbox" data-ficha-check="antecedentes" value="Obesidade"> Obesidade</label><label><input type="checkbox" data-ficha-check="antecedentes" value="Hipertensão"> Hipertensão</label><label><input type="checkbox" data-ficha-check="antecedentes" value="Cirurgia"> Cirurgia</label><label><input type="checkbox" data-ficha-check="antecedentes" value="Cardiopatia"> Cardiopatia</label><label><input type="checkbox" data-ficha-check="antecedentes" value="Pneumopatia"> Pneumopatia</label><label><input type="checkbox" data-ficha-check="antecedentes" value="Diabetes mellitus"> Diabetes mellitus</label><label><input type="checkbox" data-ficha-check="antecedentes" value="Labirintite"> Labirintite</label><label><input type="checkbox" data-ficha-check="antecedentes" value="Etilismo"> Etilismo</label><label><input type="checkbox" data-ficha-check="antecedentes" value="Tabagista"> Tabagista</label>
         </div>
-      </div>
+        <div class="fields">
+          <div class="field"><label>Tipo de diabetes (se aplicável)</label><input data-ficha="tipoDiabetes" type="text"></div>
+          <div class="field"><label>Cirurgia: qual?</label><input data-ficha="qualCirurgia" type="text"></div>
+          <div class="field full"><label>Histórico familiar</label><textarea data-ficha="historicoFamiliar" rows="2"></textarea></div>
+          <div class="field"><label>Já praticou Pilates? Por quanto tempo?</label><input data-ficha="experienciaPilates" type="text"></div>
+          <div class="field"><label>Pratica alguma atividade física? Qual?</label><input data-ficha="atividadeFisica" type="text"></div>
+        </div>
+      </section>
+      <section><h3>EXAME FÍSICO — INSPEÇÃO ESTÁTICA</h3>
+        <h4>Cabeça</h4><div class="ficha-checks"><label><input type="checkbox" data-ficha-check="cabeca" value="Normal"> Normal</label><label><input type="checkbox" data-ficha-check="cabeca" value="Projeção anterior"> Projeção anterior</label><label><input type="checkbox" data-ficha-check="cabeca" value="Projeção posterior"> Projeção posterior</label><label><input type="checkbox" data-ficha-check="cabeca" value="Inclinada à direita"> Inclinada à direita</label><label><input type="checkbox" data-ficha-check="cabeca" value="Inclinada à esquerda"> Inclinada à esquerda</label><label><input type="checkbox" data-ficha-check="cabeca" value="Rotação à direita"> Rotação à direita</label><label><input type="checkbox" data-ficha-check="cabeca" value="Rotação à esquerda"> Rotação à esquerda</label></div>
+        <h4>Ombros</h4><div class="ficha-checks"><label><input type="checkbox" data-ficha-check="ombros" value="Simétricos"> Simétricos</label><label><input type="checkbox" data-ficha-check="ombros" value="Direito mais elevado"> Direito mais elevado</label><label><input type="checkbox" data-ficha-check="ombros" value="Esquerdo mais elevado"> Esquerdo mais elevado</label></div>
+        <h4>Escápulas</h4><div class="ficha-checks"><label><input type="checkbox" data-ficha-check="escapulas" value="Simétricas"> Simétricas</label><label><input type="checkbox" data-ficha-check="escapulas" value="Alada à direita"> Alada à direita</label><label><input type="checkbox" data-ficha-check="escapulas" value="Alada à esquerda"> Alada à esquerda</label><label><input type="checkbox" data-ficha-check="escapulas" value="Plana à direita"> Plana à direita</label><label><input type="checkbox" data-ficha-check="escapulas" value="Plana à esquerda"> Plana à esquerda</label><label><input type="checkbox" data-ficha-check="escapulas" value="Direita mais elevada"> Direita mais elevada</label><label><input type="checkbox" data-ficha-check="escapulas" value="Esquerda mais elevada"> Esquerda mais elevada</label></div>
+        <h4>Coluna vertebral</h4><div class="ficha-checks"><label><input type="checkbox" data-ficha-check="coluna" value="Normal"> Normal</label><label><input type="checkbox" data-ficha-check="coluna" value="Retificação cervical"> Retificação cervical</label><label><input type="checkbox" data-ficha-check="coluna" value="Hiperlordose cervical"> Hiperlordose cervical</label><label><input type="checkbox" data-ficha-check="coluna" value="Hipercifose"> Hipercifose</label><label><input type="checkbox" data-ficha-check="coluna" value="Retificação lombar"> Retificação lombar</label><label><input type="checkbox" data-ficha-check="coluna" value="Hiperlordose lombar"> Hiperlordose lombar</label></div>
+        <div class="field"><label>Escoliose — descrição</label><textarea data-ficha="escoliose" rows="2"></textarea></div>
+        <h4>Pelve</h4><div class="ficha-checks"><label><input type="checkbox" data-ficha-check="pelve" value="Simétrica"> Simétrica</label><label><input type="checkbox" data-ficha-check="pelve" value="Assimétrica — direita"> Assimétrica — direita</label><label><input type="checkbox" data-ficha-check="pelve" value="Assimétrica — esquerda"> Assimétrica — esquerda</label></div>
+      </section>
+      <section><h3>MEMBROS INFERIORES</h3><div class="ficha-checks">
+        <label><input type="checkbox" data-ficha-check="membrosInferiores" value="Joelho valgo — D"> Joelho valgo — D</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Joelho valgo — E"> Joelho valgo — E</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Joelho valgo — ambos"> Joelho valgo — ambos</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Joelho varo — D"> Joelho varo — D</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Joelho varo — E"> Joelho varo — E</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Joelho varo — ambos"> Joelho varo — ambos</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Flexo — D"> Flexo — D</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Flexo — E"> Flexo — E</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Flexo — ambos"> Flexo — ambos</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Recurvatum"> Recurvatum</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Calcâneo valgo — D"> Calcâneo valgo — D</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Calcâneo valgo — E"> Calcâneo valgo — E</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Calcâneo valgo — ambos"> Calcâneo valgo — ambos</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Calcâneo varo — D"> Calcâneo varo — D</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Calcâneo varo — E"> Calcâneo varo — E</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Calcâneo varo — ambos"> Calcâneo varo — ambos</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Pés planos — D"> Pés planos — D</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Pés planos — E"> Pés planos — E</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Pés planos — ambos"> Pés planos — ambos</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Pés cavos — D"> Pés cavos — D</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Pés cavos — E"> Pés cavos — E</label><label><input type="checkbox" data-ficha-check="membrosInferiores" value="Pés cavos — ambos"> Pés cavos — ambos</label>
+      </div></section>
+      <section><h3>INSPEÇÃO DINÂMICA — MOVIMENTOS</h3>
+        <div class="table-wrap"><table class="ficha-movimentos"><thead><tr><th>Movimento</th><th>Região cervical — dor/restrição</th><th>Região toracolombar — dor/restrição</th></tr></thead><tbody>
+        <tr><td>Flexão</td><td><input data-ficha="movCervical0" aria-label="Flexão cervical"></td><td><input data-ficha="movToraco0" aria-label="Flexão toracolombar"></td></tr><tr><td>Extensão</td><td><input data-ficha="movCervical1" aria-label="Extensão cervical"></td><td><input data-ficha="movToraco1" aria-label="Extensão toracolombar"></td></tr><tr><td>Inclinação à direita</td><td><input data-ficha="movCervical2" aria-label="Inclinação à direita cervical"></td><td><input data-ficha="movToraco2" aria-label="Inclinação à direita toracolombar"></td></tr><tr><td>Inclinação à esquerda</td><td><input data-ficha="movCervical3" aria-label="Inclinação à esquerda cervical"></td><td><input data-ficha="movToraco3" aria-label="Inclinação à esquerda toracolombar"></td></tr><tr><td>Rotação à direita</td><td><input data-ficha="movCervical4" aria-label="Rotação à direita cervical"></td><td><input data-ficha="movToraco4" aria-label="Rotação à direita toracolombar"></td></tr><tr><td>Rotação à esquerda</td><td><input data-ficha="movCervical5" aria-label="Rotação à esquerda cervical"></td><td><input data-ficha="movToraco5" aria-label="Rotação à esquerda toracolombar"></td></tr>
+        </tbody></table></div>
+      </section>
+      <section><h3>TESTES FUNCIONAIS</h3>
+        <div class="ficha-teste"><strong>Agachamento</strong><div class="ficha-checks"><label><input type="radio" name="teste0" data-ficha-radio="teste0" value="Consegue realizar"> Consegue realizar</label><label><input type="radio" name="teste0" data-ficha-radio="teste0" value="Não consegue realizar"> Não consegue realizar</label></div><textarea data-ficha="obsTeste0" rows="2" placeholder="Observações"></textarea></div><div class="ficha-teste"><strong>Flexão de braço</strong><div class="ficha-checks"><label><input type="radio" name="teste1" data-ficha-radio="teste1" value="Consegue realizar"> Consegue realizar</label><label><input type="radio" name="teste1" data-ficha-radio="teste1" value="Não consegue realizar"> Não consegue realizar</label></div><textarea data-ficha="obsTeste1" rows="2" placeholder="Observações"></textarea></div><div class="ficha-teste"><strong>Roll up</strong><div class="ficha-checks"><label><input type="radio" name="teste2" data-ficha-radio="teste2" value="Consegue realizar"> Consegue realizar</label><label><input type="radio" name="teste2" data-ficha-radio="teste2" value="Não consegue realizar"> Não consegue realizar</label></div><textarea data-ficha="obsTeste2" rows="2" placeholder="Observações"></textarea></div><div class="ficha-teste"><strong>Cisne</strong><div class="ficha-checks"><label><input type="radio" name="teste3" data-ficha-radio="teste3" value="Consegue realizar"> Consegue realizar</label><label><input type="radio" name="teste3" data-ficha-radio="teste3" value="Não consegue realizar"> Não consegue realizar</label></div><textarea data-ficha="obsTeste3" rows="2" placeholder="Observações"></textarea></div><div class="ficha-teste"><strong>Alongamento sentado</strong><div class="ficha-checks"><label><input type="radio" name="teste4" data-ficha-radio="teste4" value="Consegue realizar"> Consegue realizar</label><label><input type="radio" name="teste4" data-ficha-radio="teste4" value="Não consegue realizar"> Não consegue realizar</label></div><textarea data-ficha="obsTeste4" rows="2" placeholder="Observações"></textarea></div>
+        <div class="ficha-teste"><strong>Step down</strong><div class="ficha-checks"><label><input type="radio" name="testePos0" data-ficha-radio="testePos0" value="Positivo"> Positivo</label><label><input type="radio" name="testePos0" data-ficha-radio="testePos0" value="Negativo"> Negativo</label><label><input type="radio" name="testePos0" data-ficha-radio="testePos0" value="Não consegue realizar"> Não consegue realizar</label></div><textarea data-ficha="obsTestePos0" rows="2" placeholder="Observações"></textarea></div><div class="ficha-teste"><strong>Discinese escapular</strong><div class="ficha-checks"><label><input type="radio" name="testePos1" data-ficha-radio="testePos1" value="Positivo"> Positivo</label><label><input type="radio" name="testePos1" data-ficha-radio="testePos1" value="Negativo"> Negativo</label><label><input type="radio" name="testePos1" data-ficha-radio="testePos1" value="Não consegue realizar"> Não consegue realizar</label></div><textarea data-ficha="obsTestePos1" rows="2" placeholder="Observações"></textarea></div>
+        <div class="field"><label>Lung test (cm)</label><input data-ficha="lungTest" type="text"></div>
+      </section>
+      <section><h3>EQUILÍBRIO</h3>
+        <div class="ficha-checks"><label><input type="checkbox" data-ficha-check="equilibrio" value="Romberg simples — Negativo"> Romberg simples — Negativo</label><label><input type="checkbox" data-ficha-check="equilibrio" value="Romberg simples — Positivo"> Romberg simples — Positivo</label><label><input type="checkbox" data-ficha-check="equilibrio" value="Romberg sensibilizado — Negativo"> Romberg sensibilizado — Negativo</label><label><input type="checkbox" data-ficha-check="equilibrio" value="Romberg sensibilizado — Positivo"> Romberg sensibilizado — Positivo</label></div>
+        <div class="field full"><label>Apoio unilateral</label><textarea data-ficha="apoioUnilateral" rows="2"></textarea></div>
+      </section>
+      <section><h3>OBSERVAÇÕES</h3><textarea data-ficha="observacoes" rows="4"></textarea></section>
+      <section><h3>OBJETIVOS</h3><textarea data-ficha="objetivos" rows="4"></textarea></section>
+      <div class="ficha-assinatura">____________________________________________________<br>FISIOTERAPEUTA</div>
+    </div>
+    <section class="ficha-anexos"><h3>FOTOS E DOCUMENTOS DA AVALIAÇÃO</h3><p>Você pode anexar fotos, PDFs e documentos. Até 10 MB por arquivo.</p>
+      <input id="fichaPilatesArquivos" type="file" accept="image/*,.pdf,.doc,.docx" multiple capture="environment">
+      <div id="fichaPilatesArquivosSelecionados" style="margin-top:10px;font-size:13px;color:#52635f;"></div>
+      <h4>Arquivos já anexados</h4><div id="fichaPilatesAnexos" class="empty">Carregando anexos...</div>
     </section>
+    <div class="ficha-pilates-acoes">
+      <button type="button" class="btn" id="salvarFichaPilatesBtn" onclick="salvarFichaPilates()">Salvar avaliação</button>
+      <button type="button" class="btn secondary" onclick="imprimirFichaPilates()">Imprimir / Salvar PDF</button>
+      <button type="button" class="btn secondary" onclick="fecharFichaPilates()">Concluir</button>
+    </div>
+    <p id="fichaPilatesMensagem" role="status"></p>
+  </div>
+</div>    </section>
 
     <!-- PRONTUARIOS PILATES -->
     <section class="page" id="prontuario-pilates">
