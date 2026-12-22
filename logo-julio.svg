@@ -2,7 +2,6 @@
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#08796d"/><stop offset="1" stop-color="#064b45"/></linearGradient></defs>
 <rect width="512" height="512" rx="92" fill="url(#g)"/>
 <circle cx="256" cy="256" r="198" fill="none" stroke="#d9f1e9" stroke-width="10" opacity=".9"/>
-<path d="M208 145v164c0 44-24 68-66 68-24 0-44-8-60-25l29-33c8 10 17 15 29 15 18 0 28-10 28-31V145z" fill="#fff"/>
-<path d="M249 145h48v144c0 34 17 53 48 53s48-19 48-53V145h48v147c0 63-37 101-96 101s-96-38-96-101z" fill="#fff"/>
+<text x="256" y="300" text-anchor="middle" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="190" font-weight="700" letter-spacing="-12" fill="#fff">JC</text>
 <path d="M150 392c29 18 66 28 106 28 42 0 80-11 109-30" fill="none" stroke="#bde8dc" stroke-width="10" stroke-linecap="round"/>
 </svg>
