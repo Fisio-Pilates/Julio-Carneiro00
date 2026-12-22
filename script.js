@@ -1589,7 +1589,7 @@ function imprimirProntuario() {
           imprimir();
         }
       });
-    <\\/script>
+    <\/script>
   </body>
   </html>`);
 
