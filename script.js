@@ -11,6 +11,11 @@ const loginMessage = document.getElementById("loginMessage");
 const logoutButton = document.getElementById("logoutButton");
 
 const EMAIL_ADMIN = "julliussouza@gmail.com";
+const UID_MARIA_PILATES = "fabc96c6-695a-48dd-bf9b-2098f3df2b08";
+
+function mariaPodeGerenciarTodosAlunosPilates() {
+  return !isAdmin && usuarioAtual?.id === UID_MARIA_PILATES;
+}
 
 let pacientes = [];
 let alunos = [];
@@ -339,7 +344,7 @@ async function carregarPacientes() {
 
 async function carregarAlunos() {
   let consulta = db.from("alunos_pilates").select("*").order("nome");
-  if (!isAdmin) consulta = consulta.eq("created_by", usuarioAtual.id);
+  if (!isAdmin && !mariaPodeGerenciarTodosAlunosPilates()) consulta = consulta.eq("created_by", usuarioAtual.id);
   const { data, error } = await consulta;
 
   if (error) {
@@ -611,7 +616,7 @@ function renderizarAlunos() {
 function editarAluno(id) {
   const aluno = alunos.find(a => Number(a.id) === Number(id));
   if (!aluno) return alert("Aluno não encontrado.");
-  if (!isAdmin && aluno.created_by !== usuarioAtual.id) {
+  if (!isAdmin && !mariaPodeGerenciarTodosAlunosPilates() && aluno.created_by !== usuarioAtual.id) {
     return alert("Você só pode editar os alunos que cadastrou.");
   }
   alunoEditandoId = aluno.id;
@@ -631,7 +636,7 @@ let fichaPilatesAtualId = null;
 async function abrirFichaPilates(alunoId) {
   const aluno = alunos.find(a => String(a.id) === String(alunoId));
   if (!aluno) return alert("Aluno não encontrado.");
-  if (!isAdmin && aluno.created_by !== usuarioAtual.id) return alert("Você só pode acessar a ficha dos alunos que cadastrou.");
+  if (!isAdmin && !mariaPodeGerenciarTodosAlunosPilates() && aluno.created_by !== usuarioAtual.id) return alert("Você só pode acessar a ficha dos alunos que cadastrou.");
   alunoFichaPilatesAtual = aluno;
   fichaPilatesAtualId = null;
   document.getElementById("fichaPilatesAlunoNome").textContent = aluno.nome;
@@ -676,7 +681,7 @@ document.addEventListener("change", function(event) {
 
 async function salvarFichaPilates() {
   if (!alunoFichaPilatesAtual) return;
-  if (!isAdmin && alunoFichaPilatesAtual.created_by !== usuarioAtual.id) return alert("Sem permissão para editar esta ficha.");
+  if (!isAdmin && !mariaPodeGerenciarTodosAlunosPilates() && alunoFichaPilatesAtual.created_by !== usuarioAtual.id) return alert("Sem permissão para editar esta ficha.");
   const botao = document.getElementById("salvarFichaPilatesBtn");
   const mensagem = document.getElementById("fichaPilatesMensagem");
   botao.disabled = true; mensagem.textContent = "Salvando ficha...";
@@ -2399,8 +2404,7 @@ async function salvarFormulario(event) {
         turma: dados.turma || null, observacoes: dados.observacoes || null
       };
       if (alunoEditandoId !== null) {
-        let consulta = db.from("alunos_pilates").update(registroAluno).eq("id", alunoEditandoId);
-        if (!isAdmin) consulta = consulta.eq("created_by", usuarioAtual.id);
+        const consulta = db.from("alunos_pilates").update(registroAluno).eq("id", alunoEditandoId);
         resultado = await consulta;
       } else {
         resultado = await db.from("alunos_pilates").insert({...registroAluno, ativo: true, created_by: usuarioAtual.id});
