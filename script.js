@@ -1862,7 +1862,7 @@ function openForm(tipo) {
         <input id="cboBusca" name="cbo" type="text" inputmode="text" autocomplete="off" placeholder="Digite o nome da profissão ou o código CBO">
         <div id="cboSugestoes" class="cbo-sugestoes" hidden></div>
         <small>Selecione uma ocupação da lista para preencher o código e a profissão.</small>
-      </div>`;
+      </div>` +
       campoSelect("tipo_atendimento", ["Individual", "Domiciliar", "Outro"]) +
       `<div class="field full"><label>Observações</label><input name="observacoes"></div>`;
 
