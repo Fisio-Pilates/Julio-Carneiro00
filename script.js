@@ -1678,8 +1678,15 @@ async function carregarColaboradores() {
     acesso.textContent = colaborador.ativo ? "Ativo" : "Desativado";
 
     const acao = document.createElement("td");
-    const botao = document.createElement("button");
+    const botaoSenha = document.createElement("button");
+    botaoSenha.type = "button";
+    botaoSenha.textContent = "Definir senha";
+    botaoSenha.className = "btn secondary";
+    botaoSenha.addEventListener("click", function() {
+      definirSenhaColaborador(colaborador);
+    });
 
+    const botao = document.createElement("button");
     botao.type = "button";
     botao.textContent = colaborador.ativo ? "Desativar" : "Ativar";
     botao.className = "btn";
@@ -1687,7 +1694,7 @@ async function carregarColaboradores() {
       alterarStatusColaborador(colaborador.id, !colaborador.ativo);
     });
 
-    acao.appendChild(botao);
+    acao.append(botaoSenha, botao);
     linha.append(nome, email, acesso, acao);
     tbody.appendChild(linha);
   });
@@ -1768,6 +1775,70 @@ async function cadastrarColaborador() {
   } finally {
     botao.disabled = false;
     botao.textContent = "Cadastrar colaborador";
+  }
+}
+
+async function definirSenhaColaborador(colaborador) {
+  if (!isAdmin) {
+    alert("Somente o administrador pode definir senhas.");
+    return;
+  }
+
+  if (!colaborador || !colaborador.user_id) {
+    alert("Não foi possível identificar a conta deste colaborador.");
+    return;
+  }
+
+  const senha = window.prompt(
+    "Digite a nova senha temporária para " + colaborador.nome +
+    " (mínimo de 8 caracteres):"
+  );
+
+  if (senha === null) return;
+
+  if (senha.length < 8) {
+    alert("A senha precisa ter pelo menos 8 caracteres.");
+    return;
+  }
+
+  const confirmacao = window.prompt("Digite novamente a mesma senha para confirmar:");
+  if (confirmacao === null) return;
+  if (senha !== confirmacao) {
+    alert("As senhas não coincidem. Nenhuma alteração foi feita.");
+    return;
+  }
+
+  if (!window.confirm("Definir esta senha para " + colaborador.email + "?")) return;
+
+  try {
+    mostrarMensagemColaborador("Atualizando senha com segurança...");
+    const { data: sessaoData, error: sessaoErro } = await db.auth.getSession();
+    if (sessaoErro) throw sessaoErro;
+    if (!sessaoData.session?.access_token) {
+      throw new Error("Sua sessão expirou. Entre novamente como administrador.");
+    }
+
+    const { data, error } = await db.functions.invoke("admin-set-password", {
+      body: {
+        user_id: colaborador.user_id,
+        password: senha
+      }
+    });
+
+    if (error) {
+      let detalhe = error.message || "Falha ao chamar a função segura.";
+      if (data?.error) detalhe = data.error;
+      throw new Error(detalhe);
+    }
+
+    if (data?.error) throw new Error(data.error);
+    mostrarMensagemColaborador(
+      "Senha atualizada para " + colaborador.nome +
+      ". Entregue a senha temporária em particular e peça que ela seja alterada depois."
+    );
+  } catch (erro) {
+    console.error("Erro ao definir senha do colaborador:", erro);
+    mostrarMensagemColaborador("Não foi possível definir a senha: " + erro.message);
   }
 }
 
