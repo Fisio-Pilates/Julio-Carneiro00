@@ -1,4 +1,4 @@
-const CACHE_NAME = "Julio-carneiro-app-v14";
+const CACHE_NAME = "Julio-carneiro-app-v15";
 
 const FILES_TO_CACHE = [
   "./",
@@ -7,7 +7,9 @@ const FILES_TO_CACHE = [
   "./script.js",
   "./manifest.json",
   "./cbo.json",
-  "./logo-jc.svg"
+  "./logo-jc.svg",
+  "./icons/icon-192.svg",
+  "./icons/icon-512.svg"
 ];
 
 self.addEventListener("install", function (event) {
