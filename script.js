@@ -945,96 +945,58 @@ function colocarTexto(id, valor) {
 
 function imprimirRelatorios() {
   if (!relatorioAtual) gerarRelatorios();
-
-  if (!relatorioAtual) {
-    alert("Não foi possível gerar os relatórios. Verifique os filtros.");
-    return;
-  }
-
+  if (!relatorioAtual) { alert("Não foi possível gerar os relatórios. Verifique os filtros."); return; }
   const r = relatorioAtual;
-
-  const periodo = r.inicio || r.fim
-    ? `${r.inicio ? formatarData(r.inicio) : "Não definido"} até ${r.fim ? formatarData(r.fim) : "Não definido"}`
-    : "Todo o período";
-
-  const financeiroHTML = isAdmin ? `
-    <h2>Financeiro</h2>
-    <div class="item">Receitas recebidas: <strong>${moeda(r.recebido)}</strong></div>
-    <div class="item">Receitas pendentes: <strong>${moeda(r.pendente)}</strong></div>
-    <div class="item">Receitas atrasadas: <strong>${moeda(r.atrasado)}</strong></div>
-    <div class="item">Despesas pagas: <strong>${moeda(r.despesas)}</strong></div>
-  ` : "";
-
-  const janela = window.open("", "_blank");
-
-  if (!janela) {
-    alert("O navegador bloqueou a janela de impressão. Permita pop-ups para este site.");
-    return;
+  const periodo = r.inicio || r.fim ? (r.inicio ? formatarData(r.inicio) : "Início não definido") + " até " + (r.fim ? formatarData(r.fim) : "Fim não definido") : "Todo o período";
+  function dentroDoPeriodo(data) { if (!data) return false; const dia = String(data).slice(0,10); if (r.inicio && dia < r.inicio) return false; if (r.fim && dia > r.fim) return false; return true; }
+  function incluirModalidade(valor) { return r.modalidade === "Todas" || valor === r.modalidade; }
+  const frequencias = presencas.filter(item => incluirModalidade(item.modalidade) && dentroDoPeriodo(item.data_atendimento));
+  const agenda = agendamentos.filter(item => incluirModalidade(item.modalidade) && dentroDoPeriodo(item.data_hora));
+  const financeiros = isAdmin ? lancamentos.filter(item => incluirModalidade(item.modalidade || "Geral") && dentroDoPeriodo(item.data_lancamento)) : [];
+  const contarStatus = (lista, status) => lista.filter(item => String(item.status || "Agendado") === status).length;
+  function tabela(cabecalhos, linhas, vazio) {
+    let html = "<div class=\"table-wrap\"><table><thead><tr>";
+    cabecalhos.forEach(c => { html += "<th>" + c + "</th>"; });
+    html += "</tr></thead><tbody>";
+    if (linhas.length) linhas.forEach(linha => { html += "<tr>"; linha.forEach(c => { html += "<td>" + (c == null ? "—" : c) + "</td>"; }); html += "</tr>"; });
+    else html += "<tr><td class=\"empty-row\" colspan=\"" + cabecalhos.length + "\">" + vazio + "</td></tr>";
+    return html + "</tbody></table></div>";
   }
-
-  janela.document.write(`
-    <!DOCTYPE html>
-    <html lang="pt-BR">
-    <head>
-      <meta charset="UTF-8">
-      <title>Relatórios - Julio Carneiro</title>
-      <style>
-        body {
-          font-family: Arial, sans-serif;
-          color: #243238;
-          margin: 35px;
-          line-height: 1.5;
-        }
-        h1, h2 { color: #004f49; }
-        h1 {
-          border-bottom: 2px solid #004f49;
-          padding-bottom: 12px;
-        }
-        .item {
-          border: 1px solid #ddd;
-          border-radius: 8px;
-          padding: 12px;
-          margin: 10px 0;
-        }
-        @media print {
-          body { margin: 15mm; }
-        }
-      </style>
-    </head>
-    <body>
-      <h1>Relatório de Gestão</h1>
-      <p><strong>Modalidade:</strong> ${esc(r.modalidade)}</p>
-      <p><strong>Período:</strong> ${esc(periodo)}</p>
-
-      <h2>Cadastros ativos</h2>
-      <div class="item">Pacientes ativos: <strong>${r.pacientesAtivos}</strong></div>
-      <div class="item">Alunos ativos: <strong>${r.alunosAtivos}</strong></div>
-
-      <h2>Frequência</h2>
-      <div class="item">Presenças: <strong>${r.totalPresencas}</strong></div>
-      <div class="item">Faltas: <strong>${r.totalFaltas}</strong></div>
-      <div class="item">Reposições pendentes: <strong>${r.reposicoes}</strong></div>
-
-      ${financeiroHTML}
-
-      <p>Relatório gerado em ${formatarData(dataHoje())}.</p>
-
-      <script>
-        window.onload = function() {
-          window.print();
-        };
-      <\/script>
-    </body>
-    </html>
-  `);
-
+  const linhasFrequencia = frequencias.map(item => {
+    const pessoa = item.modalidade === "Fisioterapia" ? pacientes.find(p => Number(p.id) === Number(item.paciente_id)) : alunos.find(a => Number(a.id) === Number(item.aluno_id));
+    return [esc(pessoa ? pessoa.nome : "Cadastro não localizado"), esc(item.modalidade || "—"), formatarData(item.data_atendimento), esc(item.status || "—"), esc(item.observacoes || "—")];
+  });
+  const linhasAgenda = agenda.map(item => [formatarDataHora(item.data_hora), esc(nomeAgendamento(item) || "—"), esc(item.modalidade || "—"), esc(item.status || "Agendado")]);
+  const linhasFinanceiro = financeiros.map(item => [formatarData(item.data_lancamento), esc(item.descricao || "—"), esc(item.modalidade || "Geral"), esc(item.tipo || "—"), moeda(item.valor), esc(item.status || "—")]);
+  const totalAgendados = contarStatus(agenda, "Agendado");
+  const totalConfirmados = contarStatus(agenda, "Confirmado");
+  const totalConcluidos = contarStatus(agenda, "Concluído");
+  const totalCancelados = contarStatus(agenda, "Cancelado");
+  const presencasFisio = frequencias.filter(p => p.modalidade === "Fisioterapia").length;
+  const presencasPilates = frequencias.filter(p => p.modalidade === "Pilates").length;
+  const logoUrl = new URL("logo-julio.png", window.location.href).href;
+  const financeiroHTML = isAdmin ? "<section><h2>04. Resumo financeiro</h2><div class=\"metrics\"><article><span>Receitas recebidas</span><strong>" + moeda(r.recebido) + "</strong></article><article><span>Receitas pendentes</span><strong>" + moeda(r.pendente) + "</strong></article><article><span>Receitas em atraso</span><strong>" + moeda(r.atrasado) + "</strong></article><article><span>Despesas pagas</span><strong>" + moeda(r.despesas) + "</strong></article></div><p class=\"note\">Valores conforme os lançamentos registrados no período e modalidade selecionados.</p>" + tabela(["Data","Descrição","Modalidade","Tipo","Valor","Situação"], linhasFinanceiro, "Nenhum lançamento financeiro no período.") + "</section>" : "";
+  const janela = window.open("", "_blank");
+  if (!janela) { alert("O navegador bloqueou a janela de impressão. Permita pop-ups para este site."); return; }
+  const documento = [
+    "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Relatório de Gestão | JULIO CARNEIRO</title>",
+    "<style>*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#263532;margin:28px auto;max-width:1100px;padding:0 22px;line-height:1.45}.letterhead{display:flex;align-items:center;gap:18px;border-bottom:3px solid #14594f;padding-bottom:16px}.letterhead img{width:88px;height:88px;object-fit:contain}.brand h1{margin:0;color:#14594f;font-size:23px;letter-spacing:.6px}.brand p{margin:3px 0;font-size:11px;letter-spacing:1.2px;font-weight:bold}.brand small{color:#596a65;font-size:10px}.report-title{display:flex;justify-content:space-between;gap:20px;align-items:end;margin:22px 0 14px}.report-title h2{margin:0;color:#14594f;font-size:21px}.report-title p{margin:3px 0 0;color:#66736f;font-size:12px}.tag{border:1px solid #b9d0ca;border-radius:20px;padding:6px 12px;color:#14594f;font-size:11px;font-weight:bold}section{margin-top:23px}h2{color:#14594f;font-size:15px;border-bottom:1px solid #d9e4e0;padding-bottom:7px;margin:0 0 12px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.metrics article{border:1px solid #dce5e1;border-radius:8px;padding:11px;background:#f7faf8}.metrics span{display:block;color:#66736f;font-size:10px;margin-bottom:5px}.metrics strong{color:#14594f;font-size:18px}.summary{background:#f7faf8;border-left:4px solid #14594f;padding:12px 14px;border-radius:4px;font-size:12px}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#eaf2ef;color:#244b43;text-align:left}th,td{padding:8px 7px;border:1px solid #dce5e1;vertical-align:top}tbody tr:nth-child(even){background:#fafcfb}.empty-row{text-align:center;color:#77837f;padding:14px}.note{color:#697772;font-size:10px}.signature{margin:42px 0 0 auto;text-align:center;width:260px;font-size:10px}.signature div{border-top:1px solid #65736e;padding-top:6px}footer{margin-top:34px;padding-top:12px;border-top:1px solid #dce5e1;color:#66736f;font-size:10px;display:flex;justify-content:space-between;gap:15px}@page{size:A4;margin:14mm}@media print{body{margin:0;max-width:none;padding:0}tr,article{break-inside:avoid}}@media(max-width:700px){.metrics{grid-template-columns:repeat(2,1fr)}.letterhead img{width:65px;height:65px}}</style></head><body>",
+    "<header class=\"letterhead\"><img src=\"" + logoUrl + "\" alt=\"Logo JULIO CARNEIRO\"><div class=\"brand\"><h1>JULIO CARNEIRO</h1><p>FISIOTERAPIA E STUDIO PILATES</p><small>Boqueirão de Gurinhém, S/N, BR-230 km 89, Gurinhém – PB, CEP 58356-000</small></div></header>",
+    "<div class=\"report-title\"><div><h2>Relatório de Gestão</h2><p>Indicadores operacionais e administrativos da clínica</p></div><span class=\"tag\">" + esc(r.modalidade) + "</span></div>",
+    "<div class=\"summary\"><strong>Período analisado:</strong> " + esc(periodo) + "<br><strong>Emitido em:</strong> " + formatarData(dataHoje()) + "</div>",
+    "<section><h2>01. Indicadores gerais</h2><div class=\"metrics\"><article><span>Pacientes ativos</span><strong>" + r.pacientesAtivos + "</strong></article><article><span>Alunos ativos</span><strong>" + r.alunosAtivos + "</strong></article><article><span>Presenças registradas</span><strong>" + r.totalPresencas + "</strong></article><article><span>Faltas registradas</span><strong>" + r.totalFaltas + "</strong></article></div></section>",
+    "<section><h2>02. Agenda e atendimentos</h2><div class=\"metrics\"><article><span>Agendados</span><strong>" + totalAgendados + "</strong></article><article><span>Confirmados</span><strong>" + totalConfirmados + "</strong></article><article><span>Concluídos</span><strong>" + totalConcluidos + "</strong></article><article><span>Cancelados</span><strong>" + totalCancelados + "</strong></article></div><p class=\"note\">Registros de frequência: Fisioterapia " + presencasFisio + " • Pilates " + presencasPilates + ".</p>" + tabela(["Data e horário","Paciente / aluno","Modalidade","Situação"], linhasAgenda, "Nenhum agendamento no período.") + "</section>",
+    "<section><h2>03. Controle de frequência</h2><div class=\"metrics\"><article><span>Presenças</span><strong>" + r.totalPresencas + "</strong></article><article><span>Faltas</span><strong>" + r.totalFaltas + "</strong></article><article><span>Reposições pendentes</span><strong>" + r.reposicoes + "</strong></article><article><span>Total de registros</span><strong>" + frequencias.length + "</strong></article></div>" + tabela(["Nome","Modalidade","Data","Situação","Observações"], linhasFrequencia, "Nenhuma frequência registrada no período.") + "</section>",
+    financeiroHTML,
+    "<div class=\"signature\"><div>JULIO CARNEIRO<br>Responsável / Administrador</div></div><footer><span>JULIO CARNEIRO • Fisioterapia e Studio Pilates</span><span>Documento gerado pelo sistema de gestão</span></footer><script>window.addEventListener(\"load\",function(){setTimeout(function(){window.print()},350)});<\/script></body></html>"
+  ].join("");
+  janela.document.write(documento);
   janela.document.close();
 }
 
 // ==========================================
 // PRONTUÁRIO CLÍNICO
 // ==========================================
-
 function carregarProntuarioPacientes() {
   const select = document.getElementById("prontuarioPaciente");
   if (!select) return;
