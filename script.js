@@ -718,12 +718,59 @@ function renderizarListaProntuariosPilates(filtroTexto = "") {
       <td>${esc(aluno.plano || "—")}</td>
       <td>${esc(aluno.turma || "—")}</td>
       <td>${aluno.ativo === false ? "Arquivado" : "Ativo"}</td>
-      <td><button type="button" class="btn" data-abrir-prontuario-pilates="${esc(aluno.id)}">Abrir prontuário</button></td>`;
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn" data-abrir-prontuario-pilates="${esc(aluno.id)}">Abrir prontuário</button>
+          <button type="button" class="btn danger" data-excluir-prontuario-pilates="${esc(aluno.id)}">Excluir prontuário</button>
+        </div>
+      </td>`;
     linha.querySelector("[data-abrir-prontuario-pilates]").addEventListener("click", () => abrirFichaPilates(aluno.id));
+    linha.querySelector("[data-excluir-prontuario-pilates]").addEventListener("click", () => excluirProntuarioPilates(aluno.id));
     tbody.appendChild(linha);
   });
   vazio.textContent = termo ? "Nenhum aluno encontrado." : "Nenhum aluno de Pilates cadastrado.";
   vazio.hidden = lista.length > 0;
+}
+
+async function excluirProntuarioPilates(alunoId) {
+  const aluno = alunos.find(a => String(a.id) === String(alunoId));
+  if (!aluno) return alert("Aluno não encontrado.");
+  if (!confirm("Deseja excluir somente o prontuário de Pilates de " + aluno.nome + "?\\n\\nA avaliação e os anexos dessa ficha serão apagados. O cadastro do aluno, as mensalidades, a agenda e as frequências serão mantidos. Esta ação não pode ser desfeita.")) return;
+
+  try {
+    const { data: anexos, error: erroAnexos } = await db
+      .from("anexos_fichas_pilates")
+      .select("id, storage_path")
+      .eq("aluno_id", aluno.id);
+    if (erroAnexos) throw erroAnexos;
+
+    const caminhos = (anexos || []).map(item => item.storage_path).filter(Boolean);
+    if (caminhos.length) {
+      const { error: erroStorage } = await db.storage.from("pilates-avaliacoes").remove(caminhos);
+      if (erroStorage) throw erroStorage;
+    }
+
+    const { error: erroExcluirAnexos } = await db
+      .from("anexos_fichas_pilates")
+      .delete()
+      .eq("aluno_id", aluno.id);
+    if (erroExcluirAnexos) throw erroExcluirAnexos;
+
+    const { error: erroFicha } = await db
+      .from("fichas_avaliacao_pilates")
+      .delete()
+      .eq("aluno_id", aluno.id);
+    if (erroFicha) throw erroFicha;
+
+    if (alunoFichaPilatesAtual && String(alunoFichaPilatesAtual.id) === String(aluno.id)) {
+      fecharFichaPilates();
+    }
+    alert("Prontuário de Pilates e anexos excluídos. O cadastro do aluno foi preservado.");
+    await renderizarListaProntuariosPilates();
+  } catch (erro) {
+    console.error("Erro ao excluir prontuário de Pilates:", erro);
+    alert("Não foi possível excluir o prontuário: " + (erro.message || erro));
+  }
 }
 
 function filtrarListaProntuariosPilates(valor) {
@@ -2340,7 +2387,7 @@ function openForm(tipo) {
         <label for="codigoCBO">Código CBO</label>
         <input id="codigoCBO" name="cbo" readonly placeholder="Será preenchido automaticamente">
       </div>` +
-      campo("plano") +
+      campoSelect("plano", ["Mensal", "Bimestral", "Trimestral", "Semestral", "Anual", "Aula avulsa"], true) +
       campo("turma") +
       `<div class="field full"><label>Observações</label><input name="observacoes"></div>`;
     configurarBuscaCBO();
