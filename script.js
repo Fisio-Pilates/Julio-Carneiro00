@@ -285,6 +285,8 @@ function renderizarLembretesPilates() {
   const progresso = document.getElementById("progressoLembretesPilates");
   filaLembretesPilates = obterPendenciasLembretesPilates();
   indiceLembretePilates = Math.min(indiceLembretePilates, filaLembretesPilates.length);
+  const avisoDashboard = document.getElementById("avisoLembreteDashboard");
+  if (avisoDashboard) avisoDashboard.hidden = !(dia === 5 && isAdmin);
   aviso.textContent = dia === 5
     ? "Hoje é dia 5! Confira os alunos abaixo e envie os lembretes da mensalidade, com vencimento no dia 10."
     : "Os lembretes são programados para o dia 5. Você também pode consultar e enviar os lembretes manualmente.";
@@ -336,6 +338,7 @@ function abrirProximoLembretePilates() {
 }
 
 document.getElementById("atualizarLembretesPilates")?.addEventListener("click", renderizarLembretesPilates);
+document.getElementById("irParaLembretesPilates")?.addEventListener("click", () => document.querySelector('.nav button[data-page="comunicacao"]')?.click());
 document.getElementById("enviarProximoLembrete")?.addEventListener("click", abrirProximoLembretePilates);
 
 
