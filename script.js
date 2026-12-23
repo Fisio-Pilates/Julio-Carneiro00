@@ -789,7 +789,7 @@ function editarAluno(id) {
   alunoEditandoId = aluno.id;
   openForm("student");
   const campos = document.getElementById("fields");
-  ["nome","telefone","email","data_nascimento","profissao","cbo","plano","turma","observacoes"].forEach(function(chave) {
+  ["nome","telefone","email","data_nascimento","estado_civil","escolaridade","profissao","cbo","plano","turma","observacoes"].forEach(function(chave) {
     const campoAtual = campos.querySelector('[name="' + chave + '"]');
     if (campoAtual) campoAtual.value = aluno[chave] || "";
   });
@@ -2756,6 +2756,8 @@ function openForm(tipo) {
       campo("telefone", "tel") +
       campo("email", "email") +
       campo("data_nascimento", "date") +
+      campoSelect("estado_civil", ["Solteiro(a)", "Casado(a)", "União estável", "Divorciado(a)", "Separado(a)", "Viúvo(a)", "Outro"]) +
+      campoSelect("escolaridade", ["Não alfabetizado(a)", "Ensino fundamental incompleto", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Ensino técnico", "Ensino superior incompleto", "Ensino superior completo", "Pós-graduação", "Outro"]) +
       `<div class="field full cbo-field">
         <label for="cboBusca">Profissão</label>
         <div class="cbo-combobox">
@@ -3026,8 +3028,9 @@ async function salvarFormulario(event) {
     if (tipoAtual === "student") {
       const registroAluno = {
         nome: dados.nome, telefone: dados.telefone || null, email: dados.email || null,
-        data_nascimento: dados.data_nascimento || null, profissao: dados.profissao || null,
-        cbo: dados.cbo || null, plano: dados.plano || null,
+        data_nascimento: dados.data_nascimento || null,
+        estado_civil: dados.estado_civil || null, escolaridade: dados.escolaridade || null,
+        profissao: dados.profissao || null, cbo: dados.cbo || null, plano: dados.plano || null,
         turma: dados.turma || null, observacoes: dados.observacoes || null
       };
       if (alunoEditandoId !== null) {
