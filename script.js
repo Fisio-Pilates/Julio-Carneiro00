@@ -239,6 +239,82 @@ db.auth.onAuthStateChange(function(event, session) {
 });
 
 // ==========================================
+// CONTATOS PARA WHATSAPP
+// ==========================================
+
+function renderizarContatosWhatsApp() {
+  const tbody = document.getElementById("contatosWhatsAppBody");
+  const vazio = document.getElementById("contatosWhatsAppEmpty");
+  const filtro = document.getElementById("filtroContatosWhatsApp");
+  if (!tbody || !vazio) return;
+
+  const termo = String(filtro?.value || "").trim().toLocaleLowerCase("pt-BR");
+  const contatos = [];
+
+  if (isAdmin) {
+    (pacientes || []).filter(p => p.ativo !== false).forEach(p => {
+      contatos.push({ nome: p.nome, telefone: p.telefone, tipo: "Fisioterapia" });
+    });
+  }
+
+  (alunos || []).filter(a => a.ativo !== false).forEach(a => {
+    contatos.push({ nome: a.nome, telefone: a.telefone, tipo: "Pilates" });
+  });
+
+  const filtrados = contatos.filter(c =>
+    String(c.nome || "").toLocaleLowerCase("pt-BR").includes(termo) ||
+    String(c.telefone || "").includes(termo) ||
+    c.tipo.toLocaleLowerCase("pt-BR").includes(termo)
+  );
+
+  tbody.innerHTML = "";
+  filtrados.sort((a,b) => String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR"));
+
+  filtrados.forEach(contato => {
+    const linha = document.createElement("tr");
+    const nome = document.createElement("td");
+    nome.textContent = contato.nome || "Sem nome";
+    const tipo = document.createElement("td");
+    tipo.textContent = contato.tipo;
+    const telefone = document.createElement("td");
+    telefone.textContent = contato.telefone || "Não informado";
+    const acao = document.createElement("td");
+
+    if (contato.telefone) {
+      let numero = String(contato.telefone).replace(/\\D/g, "");
+      if (numero.length === 10 || numero.length === 11) numero = "55" + numero;
+      const link = document.createElement("a");
+      link.className = "btn";
+      link.textContent = "Chamar no WhatsApp";
+      link.href = numero.length >= 12 && numero.length <= 13
+        ? "https://wa.me/" + numero
+        : "#";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.style.cssText = "display:inline-block;text-decoration:none;text-align:center;";
+      if (link.href.endsWith("#")) {
+        link.removeAttribute("target");
+        link.addEventListener("click", e => {
+          e.preventDefault();
+          alert("Confira o número cadastrado. Informe DDD e telefone com 10 ou 11 dígitos.");
+        });
+      }
+      acao.appendChild(link);
+    } else {
+      acao.textContent = "Sem telefone cadastrado";
+    }
+
+    linha.append(nome, tipo, telefone, acao);
+    tbody.appendChild(linha);
+  });
+
+  vazio.textContent = filtrados.length
+    ? ""
+    : (termo ? "Nenhum contato encontrado para essa pesquisa." : "Nenhum aluno ou paciente ativo com contato disponível.");
+  vazio.hidden = filtrados.length > 0;
+}
+
+// ==========================================
 // NAVEGAÇÃO
 // ==========================================
 
@@ -282,6 +358,10 @@ document.querySelectorAll(".nav button[data-page]").forEach(function(botao) {
 
     if (paginaNome === "prontuario-pilates") {
       renderizarListaProntuariosPilates();
+    }
+
+    if (paginaNome === "comunicacao") {
+      renderizarContatosWhatsApp();
     }
 
     if (paginaNome === "relatorios") {
