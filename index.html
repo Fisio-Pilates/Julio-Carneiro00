@@ -901,6 +901,23 @@
       </div>
 
       <div class="panel">
+        <div class="panel-head">
+          <h3>Contatos de alunos e pacientes</h3>
+          <input id="filtroContatosWhatsApp" type="search" placeholder="Buscar por nome, telefone ou modalidade" aria-label="Buscar contatos" style="max-width:360px;">
+        </div>
+        <p>Encontre o contato cadastrado e abra uma conversa diretamente pelo WhatsApp.</p>
+        <div class="table-wrap">
+          <table id="contatosWhatsAppTable">
+            <thead>
+              <tr><th>Nome</th><th>Modalidade</th><th>Telefone</th><th>Ação</th></tr>
+            </thead>
+            <tbody id="contatosWhatsAppBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="contatosWhatsAppEmpty" hidden></div>
+      </div>
+
+      <div class="panel">
         <h3>Comunicação e lembretes</h3>
 
         <div class="feature-grid">
