@@ -578,7 +578,7 @@ function editarPaciente(id) {
   pacienteEditandoId = paciente.id;
   openForm("patient");
   const campos = document.getElementById("fields");
-  ["nome","cpf","telefone","data_nascimento","email","endereco","profissao","cbo","tipo_atendimento","observacoes"].forEach(function(chave) {
+  ["nome","cpf","telefone","data_nascimento","estado_civil","escolaridade","email","endereco","profissao","cbo","tipo_atendimento","observacoes"].forEach(function(chave) {
     const campoAtual = campos.querySelector('[name="' + chave + '"]');
     if (campoAtual) campoAtual.value = paciente[chave] || "";
   });
@@ -2725,6 +2725,8 @@ function openForm(tipo) {
       campo("cpf") +
       campo("telefone", "tel") +
       campo("data_nascimento", "date") +
+      campoSelect("estado_civil", ["Solteiro(a)", "Casado(a)", "União estável", "Divorciado(a)", "Separado(a)", "Viúvo(a)", "Outro"]) +
+      campoSelect("escolaridade", ["Não alfabetizado(a)", "Ensino fundamental incompleto", "Ensino fundamental completo", "Ensino médio incompleto", "Ensino médio completo", "Ensino técnico", "Ensino superior incompleto", "Ensino superior completo", "Pós-graduação", "Outro"]) +
       campo("email", "email") +
       campo("endereco") +
       `<div class="field full cbo-field">
@@ -3012,8 +3014,9 @@ async function salvarFormulario(event) {
       if (!isAdmin) throw new Error("Somente Julio pode cadastrar pacientes de Fisioterapia.");
       const registroPaciente = {
         nome: dados.nome, cpf: dados.cpf || null, telefone: dados.telefone || null,
-        data_nascimento: dados.data_nascimento || null, email: dados.email || null,
-        endereco: dados.endereco || null, profissao: dados.profissao || null,
+        data_nascimento: dados.data_nascimento || null,
+        estado_civil: dados.estado_civil || null, escolaridade: dados.escolaridade || null,
+        email: dados.email || null, endereco: dados.endereco || null, profissao: dados.profissao || null,
         cbo: dados.cbo || null, tipo_atendimento: dados.tipo_atendimento || null,
         observacoes: dados.observacoes || null
       };
