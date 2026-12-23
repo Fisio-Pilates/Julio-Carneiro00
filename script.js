@@ -242,6 +242,103 @@ db.auth.onAuthStateChange(function(event, session) {
 // CONTATOS PARA WHATSAPP
 // ==========================================
 
+// ==========================================
+ // LEMBRETES DE MENSALIDADE DO PILATES
+ // ==========================================
+
+const MENSAGEM_LEMBRETE_PILATES = "Olá!\\n\\nEste é um lembrete automático do Julio Carneiro – Fisioterapia e Studio Pilates.\\n\\nLembramos que o vencimento da mensalidade do Pilates é até o dia 10 deste mês.\\n\\nAgradecemos pela atenção, confiança e parceria! É sempre um prazer fazer parte do seu cuidado com a saúde e o bem-estar.\\n\\nJulio Carneiro\\nFisioterapia e Studio Pilates";
+let filaLembretesPilates = [];
+let indiceLembretePilates = 0;
+
+function normalizarTextoLembrete(valor) {
+  return String(valor || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+}
+
+function obterPendenciasLembretesPilates() {
+  const agora = new Date();
+  const mes = agora.getMonth();
+  const ano = agora.getFullYear();
+  const alunosAtivos = (alunos || []).filter(a => a.ativo !== false && a.nome && a.telefone);
+  return alunosAtivos.filter(aluno => {
+    const nome = normalizarTextoLembrete(aluno.nome);
+    return (lancamentos || []).some(item => {
+      if (normalizarTextoLembrete(item.modalidade) !== "pilates" ||
+          normalizarTextoLembrete(item.tipo) !== "receita" ||
+          normalizarTextoLembrete(item.status) === "pago" ||
+          normalizarTextoLembrete(item.status) === "cancelado") return false;
+      const venc = item.vencimento ? new Date(item.vencimento + "T12:00:00") : null;
+      if (!venc || venc.getMonth() !== mes || venc.getFullYear() !== ano) return false;
+      return normalizarTextoLembrete(item.descricao).includes(nome);
+    });
+  }).sort((a,b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+}
+
+function renderizarLembretesPilates() {
+  const painel = document.getElementById("painelLembretesPilates");
+  if (!painel || !isAdmin) return;
+  const hoje = new Date();
+  const dia = hoje.getDate();
+  const aviso = document.getElementById("avisoLembretesPilates");
+  const resumo = document.getElementById("resumoLembretesPilates");
+  const corpo = document.getElementById("lembretesPilatesBody");
+  const botao = document.getElementById("enviarProximoLembrete");
+  const progresso = document.getElementById("progressoLembretesPilates");
+  filaLembretesPilates = obterPendenciasLembretesPilates();
+  indiceLembretePilates = Math.min(indiceLembretePilates, filaLembretesPilates.length);
+  aviso.textContent = dia === 5
+    ? "Hoje é dia 5! Confira os alunos abaixo e envie os lembretes da mensalidade, com vencimento no dia 10."
+    : "Os lembretes são programados para o dia 5. Você também pode consultar e enviar os lembretes manualmente.";
+  resumo.textContent = filaLembretesPilates.length
+    ? filaLembretesPilates.length + " aluno(s) com lançamento de mensalidade pendente neste mês."
+    : "Nenhum lançamento de mensalidade pendente foi encontrado para este mês.";
+  corpo.innerHTML = "";
+  filaLembretesPilates.forEach((aluno, indice) => {
+    const tr = document.createElement("tr");
+    const nome = document.createElement("td"); nome.textContent = aluno.nome;
+    const tel = document.createElement("td"); tel.textContent = aluno.telefone;
+    const venc = document.createElement("td"); venc.textContent = "Dia 10";
+    const acao = document.createElement("td");
+    const link = document.createElement("a");
+    const numero = String(aluno.telefone || "").replace(/\\D/g, "");
+    link.className = "btn secondary";
+    link.textContent = "Abrir WhatsApp";
+    link.href = (numero.length === 10 || numero.length === 11)
+      ? "https://wa.me/55" + numero + "?text=" + encodeURIComponent(MENSAGEM_LEMBRETE_PILATES)
+      : (numero.length >= 12 && numero.length <= 13)
+        ? "https://wa.me/" + numero + "?text=" + encodeURIComponent(MENSAGEM_LEMBRETE_PILATES) : "#";
+    link.target = "_blank"; link.rel = "noopener noreferrer";
+    if (link.href.endsWith("#")) {
+      link.addEventListener("click", e => { e.preventDefault(); alert("Confira o telefone cadastrado deste aluno."); });
+    }
+    acao.appendChild(link); tr.append(nome,tel,venc,acao); corpo.appendChild(tr);
+  });
+  botao.disabled = !filaLembretesPilates.length || indiceLembretePilates >= filaLembretesPilates.length;
+  botao.textContent = indiceLembretePilates >= filaLembretesPilates.length
+    ? "Todos os lembretes foram abertos" : "Abrir próximo lembrete no WhatsApp";
+  progresso.textContent = filaLembretesPilates.length
+    ? "Próximo: " + (indiceLembretePilates + 1) + " de " + filaLembretesPilates.length
+    : "";
+}
+
+function abrirProximoLembretePilates() {
+  const aluno = filaLembretesPilates[indiceLembretePilates];
+  if (!aluno) return;
+  const numero = String(aluno.telefone || "").replace(/\\D/g, "");
+  if (numero.length !== 10 && numero.length !== 11 && numero.length !== 12 && numero.length !== 13) {
+    alert("O telefone de " + aluno.nome + " está inválido. Corrija o cadastro antes de continuar.");
+    return;
+  }
+  const telefone = (numero.length === 10 || numero.length === 11) ? "55" + numero : numero;
+  const url = "https://wa.me/" + telefone + "?text=" + encodeURIComponent(MENSAGEM_LEMBRETE_PILATES);
+  window.open(url, "_blank", "noopener,noreferrer");
+  indiceLembretePilates++;
+  renderizarLembretesPilates();
+}
+
+document.getElementById("atualizarLembretesPilates")?.addEventListener("click", renderizarLembretesPilates);
+document.getElementById("enviarProximoLembrete")?.addEventListener("click", abrirProximoLembretePilates);
+
+
 function renderizarContatosWhatsApp() {
   const tbody = document.getElementById("contatosWhatsAppBody");
   const vazio = document.getElementById("contatosWhatsAppEmpty");
@@ -362,6 +459,7 @@ document.querySelectorAll(".nav button[data-page]").forEach(function(botao) {
 
     if (paginaNome === "comunicacao") {
       renderizarContatosWhatsApp();
+      renderizarLembretesPilates();
     }
 
     if (paginaNome === "relatorios") {
@@ -407,6 +505,7 @@ async function carregarTudo() {
   renderizarAgenda();
   renderizarPresencas();
   atualizarIndicadores();
+  renderizarLembretesPilates();
 }
 
 async function carregarPacientes() {
