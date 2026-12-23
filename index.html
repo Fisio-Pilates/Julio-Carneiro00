@@ -917,6 +917,30 @@
         <div class="empty" id="contatosWhatsAppEmpty" hidden></div>
       </div>
 
+
+      <div class="panel" id="painelLembretesPilates">
+        <div class="panel-head">
+          <div>
+            <h3>Lembretes de mensalidade do Pilates</h3>
+            <p>Mensalidade vence dia 10. Os lembretes ficam disponíveis a partir do dia 5.</p>
+          </div>
+          <button class="btn" type="button" id="atualizarLembretesPilates">Atualizar lista</button>
+        </div>
+        <div id="avisoLembretesPilates" class="notice" role="status"></div>
+        <p id="resumoLembretesPilates">Carregando alunos com mensalidade pendente...</p>
+        <div class="table-wrap">
+          <table id="lembretesPilatesTable">
+            <thead><tr><th>Aluno</th><th>Telefone</th><th>Vencimento</th><th>Ação</th></tr></thead>
+            <tbody id="lembretesPilatesBody"></tbody>
+          </table>
+        </div>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn" type="button" id="enviarProximoLembrete">Abrir próximo lembrete no WhatsApp</button>
+        </div>
+        <p id="progressoLembretesPilates" aria-live="polite"></p>
+        <small>O WhatsApp abre uma conversa por vez com a mensagem pronta. Julio precisa conferir e tocar em Enviar. O sistema não consegue confirmar se a mensagem foi enviada.</small>
+      </div>
+
       <div class="panel">
         <h3>Comunicação e lembretes</h3>
 
