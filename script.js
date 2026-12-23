@@ -3122,7 +3122,11 @@ async function salvarFormulario(event) {
 
     if (resultado && resultado.error) throw resultado.error;
 
-    alert((tipoAtual === "appointment" && agendamentoEditandoId !== null) || (tipoAtual === "student" && alunoEditandoId !== null) || (tipoAtual === "patient" && pacienteEditandoId !== null)
+    alert((tipoAtual === "appointment" && agendamentoEditandoId !== null) ||
+      (tipoAtual === "student" && alunoEditandoId !== null) ||
+      (tipoAtual === "patient" && pacienteEditandoId !== null) ||
+      (tipoAtual === "finance" && lancamentoEditandoId !== null) ||
+      ((tipoAtual === "attendance_fisio" || tipoAtual === "attendance_pilates") && presencaEditandoId !== null)
       ? "Registro atualizado com sucesso!"
       : "Registro salvo com sucesso!");
 
