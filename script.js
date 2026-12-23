@@ -286,10 +286,10 @@ function renderizarLembretesPilates() {
   filaLembretesPilates = obterPendenciasLembretesPilates();
   indiceLembretePilates = Math.min(indiceLembretePilates, filaLembretesPilates.length);
   const avisoDashboard = document.getElementById("avisoLembreteDashboard");
-  if (avisoDashboard) avisoDashboard.hidden = !(dia === 5 && isAdmin);
+  if (avisoDashboard) avisoDashboard.hidden = !isAdmin;
   aviso.textContent = dia === 5
     ? "Hoje é dia 5! Confira os alunos abaixo e envie os lembretes da mensalidade, com vencimento no dia 10."
-    : "Os lembretes são programados para o dia 5. Você também pode consultar e enviar os lembretes manualmente.";
+    : "Você já pode consultar os alunos com mensalidade pendente e enviar os lembretes manualmente. O aviso também ficará disponível antes do dia 5.";
   resumo.textContent = filaLembretesPilates.length
     ? filaLembretesPilates.length + " aluno(s) com lançamento de mensalidade pendente neste mês."
     : "Nenhum lançamento de mensalidade pendente foi encontrado para este mês.";
