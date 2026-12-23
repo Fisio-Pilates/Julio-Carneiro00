@@ -29,6 +29,8 @@ let tipoAtual = "";
 let agendamentoEditandoId = null;
 let alunoEditandoId = null;
 let pacienteEditandoId = null;
+let lancamentoEditandoId = null;
+let presencaEditandoId = null;
 
 let prontuarioAtual = null;
 let evolucoesAtuais = [];
@@ -1196,8 +1198,11 @@ function renderizarFinanceiro() {
       <td>${moeda(item.valor)}</td>
       <td>${vencimento}</td>
       <td>${esc(item.status || "—")}</td>
+      <td><button type="button" class="btn secondary" data-editar-lancamento="${esc(item.id)}">Editar</button>
+      <button type="button" class="btn secondary" data-excluir-lancamento="${esc(item.id)}">Excluir</button></td>
     `;
-
+    linha.querySelector("[data-editar-lancamento]").addEventListener("click", () => editarLancamento(item.id));
+    linha.querySelector("[data-excluir-lancamento]").addEventListener("click", () => excluirLancamento(item.id));
     tbody.appendChild(linha);
   });
 
@@ -1207,6 +1212,29 @@ function renderizarFinanceiro() {
 // ==========================================
 // FREQUÊNCIAS
 // ==========================================
+
+function editarLancamento(id) {
+  if (!isAdmin) return alert("Somente Julio pode editar lançamentos financeiros.");
+  const item = lancamentos.find(x => Number(x.id) === Number(id));
+  if (!item) return alert("Lançamento não encontrado.");
+  lancamentoEditandoId = item.id;
+  openForm("finance");
+  const campos = document.getElementById("fields");
+  ["descricao","modalidade","tipo","valor","data_lancamento","vencimento","status"].forEach(chave => {
+    const el = campos.querySelector('[name="' + chave + '"]');
+    if (el) el.value = item[chave] ?? "";
+  });
+  document.getElementById("formtitle").textContent = "Editar lançamento financeiro";
+}
+async function excluirLancamento(id) {
+  if (!isAdmin) return alert("Somente Julio pode excluir lançamentos financeiros.");
+  const item = lancamentos.find(x => Number(x.id) === Number(id));
+  if (!item || !confirm("Excluir o lançamento '" + item.descricao + "'? Esta ação não pode ser desfeita.")) return;
+  const { error } = await db.from("lancamentos_financeiros").delete().eq("id", id);
+  if (error) return alert("Não foi possível excluir: " + error.message);
+  await carregarTudo();
+  alert("Lançamento excluído.");
+}
 
 function contarFrequenciaPessoa(modalidade, pessoaId) {
   const registros = presencas.filter(p =>
@@ -1303,7 +1331,11 @@ function renderizarPresencas() {
       <td>${esc(item.status)}</td>
       <td>${esc(textoResumoFrequenciaRegistro("Fisioterapia", item.paciente_id, item))}</td>
       <td>${esc(item.observacoes || "—")}</td>
+      <td><button type="button" class="btn secondary" data-editar-presenca="${esc(item.id)}">Editar</button>
+      <button type="button" class="btn secondary" data-excluir-presenca="${esc(item.id)}">Excluir</button></td>
     `;
+    linha.querySelector("[data-editar-presenca]").addEventListener("click", () => editarPresenca(item.id));
+    linha.querySelector("[data-excluir-presenca]").addEventListener("click", () => excluirPresenca(item.id));
     tabelaFisio.appendChild(linha);
   });
 
@@ -1316,7 +1348,11 @@ function renderizarPresencas() {
       <td>${esc(item.status)}</td>
       <td>${esc(textoResumoFrequencia("Pilates", item.aluno_id))}</td>
       <td>${esc(item.observacoes || "—")}</td>
+      <td><button type="button" class="btn secondary" data-editar-presenca="${esc(item.id)}">Editar</button>
+      <button type="button" class="btn secondary" data-excluir-presenca="${esc(item.id)}">Excluir</button></td>
     `;
+    linha.querySelector("[data-editar-presenca]").addEventListener("click", () => editarPresenca(item.id));
+    linha.querySelector("[data-excluir-presenca]").addEventListener("click", () => excluirPresenca(item.id));
     tabelaPilates.appendChild(linha);
   });
 
@@ -1326,6 +1362,33 @@ function renderizarPresencas() {
 // ==========================================
 // RELATÓRIOS
 // ==========================================
+
+function editarPresenca(id) {
+  const item = presencas.find(x => Number(x.id) === Number(id));
+  if (!item) return alert("Frequência não encontrada.");
+  if (item.modalidade === "Fisioterapia" && !isAdmin) return alert("Somente Julio pode editar frequências da Fisioterapia.");
+  if (item.modalidade === "Pilates" && !isAdmin && item.created_by !== usuarioAtual.id) return alert("Você só pode editar frequências dos seus próprios alunos.");
+  presencaEditandoId = item.id;
+  openForm(item.modalidade === "Fisioterapia" ? "attendance_fisio" : "attendance_pilates");
+  const campos = document.getElementById("fields");
+  const pessoa = campos.querySelector('[name="pessoa_id"]');
+  if (pessoa) pessoa.value = item.modalidade === "Fisioterapia" ? item.paciente_id : item.aluno_id;
+  campos.querySelector('[name="data_atendimento"]').value = item.data_atendimento || "";
+  campos.querySelector('[name="status"]').value = item.status || "";
+  campos.querySelector('[name="observacoes"]').value = item.observacoes || "";
+  document.getElementById("formtitle").textContent = "Editar frequência";
+}
+async function excluirPresenca(id) {
+  const item = presencas.find(x => Number(x.id) === Number(id));
+  if (!item) return;
+  if (item.modalidade === "Fisioterapia" && !isAdmin) return alert("Somente Julio pode excluir frequências da Fisioterapia.");
+  if (item.modalidade === "Pilates" && !isAdmin && item.created_by !== usuarioAtual.id) return alert("Você só pode excluir frequências dos seus próprios alunos.");
+  if (!confirm("Deseja excluir este registro de frequência?")) return;
+  const { error } = await db.from("controle_presencas").delete().eq("id", id);
+  if (error) return alert("Não foi possível excluir: " + error.message);
+  await carregarTudo();
+  alert("Frequência excluída.");
+}
 
 function gerarRelatorios() {
   if (!isAdmin) return;
@@ -2254,7 +2317,8 @@ async function imprimirProntuario() {
     <style>
       * { box-sizing: border-box; }
       body { font-family: Arial, Helvetica, sans-serif; color: #263532; margin: 25px auto; max-width: 900px; padding: 0 22px; line-height: 1.5; }
-      body { font-family: Arial, Helvetica, sans-serif; color: #263532; margin: 25px auto; max-width: 900px; padding: 0 22px; line-height: 1.5; background: #fff; }
+      body { font-family: Arial, Helvetica, sans-serif; color: #263532; margin: 25px auto; max-width: 900px; padding: 0 22px; line-height: 1.5; background: #fff; text-align: justify; }
+      p, section { text-align: justify; }
       .letterhead { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 22px; min-height: 150px; padding: 24px 30px; margin: 0 0 26px; border: 0; border-bottom: 5px solid #8ccfba; border-radius: 0 0 24px 24px; color: #fff; background: linear-gradient(112deg, #063e35 0%, #07594d 58%, #087766 100%); }
       .letterhead::before { content: ""; position: absolute; z-index: -1; width: 360px; height: 360px; right: -105px; top: -220px; border: 22px solid rgba(222,255,244,.16); border-radius: 50%; box-shadow: 0 0 0 18px rgba(222,255,244,.06), 0 0 0 42px rgba(222,255,244,.035); }
       .letterhead::after { content: ""; position: absolute; z-index: -1; width: 260px; height: 260px; right: 28px; bottom: -205px; border: 2px solid rgba(220,255,245,.20); border-radius: 50%; box-shadow: 0 0 0 18px rgba(220,255,245,.08), 0 0 0 38px rgba(220,255,245,.05); }
@@ -2735,7 +2799,7 @@ function openForm(tipo) {
   }
 
   if (tipo === "finance") {
-    titulo.textContent = "Novo lançamento financeiro";
+    titulo.textContent = lancamentoEditandoId !== null ? "Editar lançamento financeiro" : "Novo lançamento financeiro";
 
     campos.innerHTML =
       campo("descricao", "text", true) +
@@ -2914,6 +2978,8 @@ function closeForm() {
   agendamentoEditandoId = null;
   alunoEditandoId = null;
   pacienteEditandoId = null;
+  lancamentoEditandoId = null;
+  presencaEditandoId = null;
 }
 
 // ==========================================
@@ -3012,15 +3078,14 @@ async function salvarFormulario(event) {
     }
 
     if (tipoAtual === "finance") {
-      resultado = await db.from("lancamentos_financeiros").insert({
-        descricao: dados.descricao,
-        modalidade: dados.modalidade,
-        tipo: dados.tipo,
-        valor: Number(dados.valor),
-        data_lancamento: dados.data_lancamento || null,
-        vencimento: dados.vencimento || null,
-        status: dados.status || "Pendente"
-      });
+      const registroFinanceiro = {
+        descricao: dados.descricao, modalidade: dados.modalidade, tipo: dados.tipo,
+        valor: Number(dados.valor), data_lancamento: dados.data_lancamento || null,
+        vencimento: dados.vencimento || null, status: dados.status || "Pendente"
+      };
+      resultado = lancamentoEditandoId !== null
+        ? await db.from("lancamentos_financeiros").update(registroFinanceiro).eq("id", lancamentoEditandoId)
+        : await db.from("lancamentos_financeiros").insert(registroFinanceiro);
     }
 
     if (tipoAtual === "attendance_fisio") {
@@ -3033,26 +3098,26 @@ async function salvarFormulario(event) {
         throw new Error("Não é possível registrar frequência para um paciente inativo.");
       }
 
-      resultado = await db.from("controle_presencas").insert({
-        modalidade: "Fisioterapia",
-        paciente_id: Number(dados.pessoa_id),
-        aluno_id: null,
-        data_atendimento: dados.data_atendimento,
-        status: dados.status,
+      const registroPresenca = {
+        modalidade: "Fisioterapia", paciente_id: Number(dados.pessoa_id), aluno_id: null,
+        data_atendimento: dados.data_atendimento, status: dados.status,
         observacoes: dados.observacoes || null
-      });
+      };
+      resultado = presencaEditandoId !== null
+        ? await db.from("controle_presencas").update(registroPresenca).eq("id", presencaEditandoId)
+        : await db.from("controle_presencas").insert(registroPresenca);
     }
 
     if (tipoAtual === "attendance_pilates") {
-      resultado = await db.from("controle_presencas").insert({
-        modalidade: "Pilates",
-        paciente_id: null,
-        aluno_id: Number(dados.pessoa_id),
-        data_atendimento: dados.data_atendimento,
-        status: dados.status,
+      const registroPresenca = {
+        modalidade: "Pilates", paciente_id: null, aluno_id: Number(dados.pessoa_id),
+        data_atendimento: dados.data_atendimento, status: dados.status,
         observacoes: dados.observacoes || null,
-        created_by: usuarioAtual.id
-      });
+        ...(!presencaEditandoId ? { created_by: usuarioAtual.id } : {})
+      };
+      resultado = presencaEditandoId !== null
+        ? await db.from("controle_presencas").update(registroPresenca).eq("id", presencaEditandoId)
+        : await db.from("controle_presencas").insert(registroPresenca);
     }
 
     if (resultado && resultado.error) throw resultado.error;
