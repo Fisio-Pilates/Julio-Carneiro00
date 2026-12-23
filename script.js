@@ -281,7 +281,7 @@ function renderizarContatosWhatsApp() {
     const acao = document.createElement("td");
 
     if (contato.telefone) {
-      let numero = String(contato.telefone).replace(/\\D/g, "");
+      let numero = String(contato.telefone).replace(/\D/g, "");
       if (numero.length === 10 || numero.length === 11) numero = "55" + numero;
       const link = document.createElement("a");
       link.className = "btn";
