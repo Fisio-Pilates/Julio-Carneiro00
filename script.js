@@ -55,10 +55,17 @@ loginForm.addEventListener("submit", async function(event) {
   loginMessage.textContent = "Verificando acesso...";
 
   try {
-    const { data, error } = await db.auth.signInWithPassword({
-      email: document.getElementById("loginEmail").value.trim(),
-      password: document.getElementById("loginPassword").value
-    });
+    const resultadoLogin = await Promise.race([
+      db.auth.signInWithPassword({
+        email: document.getElementById("loginEmail").value.trim(),
+        password: document.getElementById("loginPassword").value
+      }),
+      new Promise((_, reject) => setTimeout(
+        () => reject(new Error("A conexão com o serviço de autenticação demorou mais de 20 segundos.")),
+        20000
+      ))
+    ]);
+    const { data, error } = resultadoLogin;
 
     if (error) {
       loginMessage.textContent = "Não foi possível entrar: " + (error.message || "verifique e-mail e senha.");
