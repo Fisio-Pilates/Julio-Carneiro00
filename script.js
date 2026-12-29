@@ -421,8 +421,13 @@ function renderizarContatosWhatsApp() {
 let historicoPaginasApp = [];
 let voltandoHistoricoApp = false;
 
+// Mantém uma entrada de segurança no histórico para que o botão Voltar
+// do Android/iPhone não feche o aplicativo quando o usuário estiver no início.
+history.pushState({ julioApp: true, pagina: "inicio" }, "", location.href);
+
 window.addEventListener("popstate", function() {
   const paginaAnterior = historicoPaginasApp.pop();
+
   if (paginaAnterior) {
     const botaoAnterior = document.querySelector('.nav button[data-page="' + paginaAnterior + '"]');
     if (botaoAnterior) {
@@ -430,10 +435,17 @@ window.addEventListener("popstate", function() {
       botaoAnterior.click();
       voltandoHistoricoApp = false;
     }
-    return;
   }
+
+  // Recoloca a proteção após cada Voltar, inclusive quando não há outra
+  // página interna para retornar. Assim o app permanece aberto na tela atual.
   const paginaAtual = document.querySelector(".page.active");
-  if (paginaAtual) history.pushState({ julioApp: true, pagina: paginaAtual.id }, "", "#" + paginaAtual.id);
+  const destino = paginaAtual ? "#" + paginaAtual.id : location.href;
+  history.pushState(
+    { julioApp: true, pagina: paginaAtual ? paginaAtual.id : "inicio" },
+    "",
+    destino
+  );
 });
 
 document.querySelectorAll(".nav button[data-page]").forEach(function(botao) {
