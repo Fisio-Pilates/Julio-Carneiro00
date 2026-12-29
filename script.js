@@ -47,43 +47,21 @@ let perfilCarregado = false;
 loginForm.addEventListener("submit", async function(event) {
   event.preventDefault();
 
-  const botaoEntrar = loginForm.querySelector('button[type="submit"]');
-  if (botaoEntrar) {
-    botaoEntrar.disabled = true;
-    botaoEntrar.textContent = "Verificando...";
-  }
   loginMessage.textContent = "Verificando acesso...";
 
-  try {
-    const resultadoLogin = await Promise.race([
-      db.auth.signInWithPassword({
-        email: document.getElementById("loginEmail").value.trim(),
-        password: document.getElementById("loginPassword").value
-      }),
-      new Promise((_, reject) => setTimeout(
-        () => reject(new Error("A conexão com o serviço de autenticação demorou mais de 20 segundos.")),
-        20000
-      ))
-    ]);
-    const { data, error } = resultadoLogin;
+  const { error } = await db.auth.signInWithPassword({
+    email: document.getElementById("loginEmail").value.trim(),
+    password: document.getElementById("loginPassword").value
+  });
 
-    if (error) {
-      loginMessage.textContent = "Não foi possível entrar: " + (error.message || "verifique e-mail e senha.");
-      console.error("Erro no login:", error);
-      return;
-    }
-
-    loginMessage.textContent = "Acesso confirmado. Abrindo o sistema...";
-    await iniciarSistema(data.user);
-  } catch (erro) {
-    console.error("Falha ao iniciar o sistema após o login:", erro);
-    loginMessage.textContent = "O acesso foi iniciado, mas houve uma falha ao abrir o sistema. Atualize a página e tente novamente. " + (erro.message || "");
-  } finally {
-    if (botaoEntrar) {
-      botaoEntrar.disabled = false;
-      botaoEntrar.textContent = "Entrar";
-    }
+  if (error) {
+    loginMessage.textContent = "E-mail ou senha incorretos.";
+    console.error(error);
+    return;
   }
+
+  loginMessage.textContent = "";
+  await iniciarSistema();
 });
 
 logoutButton.addEventListener("click", async function() {
@@ -100,20 +78,15 @@ function mostrarLogin() {
   perfilCarregado = false;
 }
 
-async function iniciarSistema(usuarioAutenticado = null) {
-  let usuario = usuarioAutenticado;
+async function iniciarSistema() {
+  const { data, error } = await db.auth.getUser();
 
-  if (!usuario) {
-    const { data, error } = await db.auth.getUser();
-    if (error || !data.user) {
-      mostrarLogin();
-      loginMessage.textContent = "Sua sessão não foi confirmada. Entre novamente.";
-      return;
-    }
-    usuario = data.user;
+  if (error || !data.user) {
+    mostrarLogin();
+    return;
   }
 
-  usuarioAtual = usuario;
+  usuarioAtual = data.user;
 
   const perfilOk = await carregarPerfilUsuario();
 
@@ -128,16 +101,7 @@ async function iniciarSistema(usuarioAutenticado = null) {
   loginScreen.hidden = true;
   app.hidden = false;
 
-  try {
-    await carregarTudo();
-  } catch (erro) {
-    console.error("Falha ao carregar os dados do sistema:", erro);
-    const aviso = document.getElementById("avisoCarregamentoSistema");
-    if (aviso) {
-      aviso.hidden = false;
-      aviso.textContent = "Você entrou no sistema, mas alguns dados não carregaram. Atualize a página ou tente novamente. " + (erro.message || "");
-    }
-  }
+  await carregarTudo();
 }
 
 async function carregarPerfilUsuario() {
@@ -556,16 +520,7 @@ async function carregarTudo() {
     lancamentos = [];
   }
 
-  const resultados = await Promise.allSettled(tarefas);
-  const falhas = resultados.filter(resultado => resultado.status === "rejected");
-  if (falhas.length) {
-    console.error("Uma ou mais consultas falharam ao carregar o sistema:", falhas);
-    const aviso = document.getElementById("avisoCarregamentoSistema");
-    if (aviso) {
-      aviso.hidden = false;
-      aviso.textContent = "Algumas informações não puderam ser carregadas. Os dados salvos continuam preservados; atualize a página para tentar novamente.";
-    }
-  }
+  await Promise.all(tarefas);
 
   if (isAdmin) {
     await carregarListaProntuarios();
