@@ -47,21 +47,49 @@ let perfilCarregado = false;
 loginForm.addEventListener("submit", async function(event) {
   event.preventDefault();
 
+  const botaoEntrar = loginForm.querySelector('button[type="submit"]');
+  if (botaoEntrar && botaoEntrar.disabled) return;
+
   loginMessage.textContent = "Verificando acesso...";
-
-  const { error } = await db.auth.signInWithPassword({
-    email: document.getElementById("loginEmail").value.trim(),
-    password: document.getElementById("loginPassword").value
-  });
-
-  if (error) {
-    loginMessage.textContent = "E-mail ou senha incorretos.";
-    console.error(error);
-    return;
+  if (botaoEntrar) {
+    botaoEntrar.disabled = true;
+    botaoEntrar.textContent = "Aguarde...";
   }
 
-  loginMessage.textContent = "";
-  await iniciarSistema();
+  try {
+    const tentativaLogin = db.auth.signInWithPassword({
+      email: document.getElementById("loginEmail").value.trim(),
+      password: document.getElementById("loginPassword").value
+    });
+
+    const resultado = await Promise.race([
+      tentativaLogin,
+      new Promise((_, rejeitar) => setTimeout(
+        () => rejeitar(new Error("A conexão com o serviço de login demorou mais de 20 segundos. Verifique a internet e tente novamente.")),
+        20000
+      ))
+    ]);
+
+    if (resultado.error) {
+      console.error("Falha no login:", resultado.error);
+      loginMessage.textContent = resultado.error.message === "Invalid login credentials"
+        ? "E-mail ou senha incorretos."
+        : "Não foi possível entrar: " + resultado.error.message;
+      return;
+    }
+
+    loginMessage.textContent = "Acesso confirmado. Carregando sistema...";
+    await iniciarSistema();
+
+  } catch (erro) {
+    console.error("Erro ao entrar no sistema:", erro);
+    loginMessage.textContent = erro.message || "Falha ao conectar. Tente novamente.";
+  } finally {
+    if (botaoEntrar) {
+      botaoEntrar.disabled = false;
+      botaoEntrar.textContent = "Entrar";
+    }
+  }
 });
 
 logoutButton.addEventListener("click", async function() {
