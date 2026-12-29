@@ -1,5 +1,4 @@
-const CACHE_NAME = "Julio-carneiro-app-v59";
-
+const CACHE_NAME = "Julio-carneiro-app-v60";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
@@ -17,44 +16,55 @@ const FILES_TO_CACHE = [
   "./icons/icon-512.svg"
 ];
 
-self.addEventListener("install", function (event) {
+self.addEventListener("install", function(event) {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(function (cache) {
-      return Promise.all(FILES_TO_CACHE.map(function(file){return cache.add(file).catch(function(error){console.warn("Cache ignorado:",file,error);});}));
+    caches.open(CACHE_NAME).then(function(cache) {
+      return cache.addAll(FILES_TO_CACHE.map(function(path) {
+        return new Request(path, { cache: "reload" });
+      })).catch(function(error) {
+        console.warn("Falha ao pré-carregar cache:", error);
+      });
     })
   );
-
   self.skipWaiting();
 });
 
-self.addEventListener("activate", function (event) {
+self.addEventListener("activate", function(event) {
   event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(
-        keys
-          .filter(function (key) {
-            return key !== CACHE_NAME;
-          })
-          .map(function (key) {
-            return caches.delete(key);
-          })
-      );
+    caches.keys().then(function(keys) {
+      return Promise.all(keys.filter(function(key) {
+        return key !== CACHE_NAME;
+      }).map(function(key) {
+        return caches.delete(key);
+      }));
+    }).then(function() {
+      return self.clients.claim();
     })
   );
-
-  self.clients.claim();
 });
 
-self.addEventListener("fetch", function (event) {
+self.addEventListener("fetch", function(event) {
   if (event.request.method !== "GET") return;
-
   const url = new URL(event.request.url);
-
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(event.request).then(function (cachedFile) {
-      return cachedFile || fetch(event.request);
-    })
-  );
+  // Sempre tenta a versão publicada primeiro, evitando servir telas antigas.
+  if (event.request.mode === "navigate") {
+    event.respondWith(fetch(event.request).catch(function() {
+      return caches.match("./index.html");
+    }));
+    return;
+  }
+
+  event.respondWith(fetch(event.request).then(function(response) {
+    if (response && response.ok) {
+      const copy = response.clone();
+      caches.open(CACHE_NAME).then(function(cache) {
+        cache.put(event.request, copy);
+      });
+    }
+    return response;
+  }).catch(function() {
+    return caches.match(event.request);
+  }));
 });
