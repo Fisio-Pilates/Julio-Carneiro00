@@ -1114,7 +1114,14 @@
     biblioteca.onload = function () {
       if (window.supabase && typeof window.supabase.createClient === "function") {
         const aplicacao = document.createElement("script");
-        aplicacao.src = "script.js?v=login-syntax-fix-2";
+        aplicacao.src = "script.js?v=login-diagnostico-3";
+        aplicacao.onload = function () {
+          console.info("Aplicação JULIO CARNEIRO carregada.");
+        };
+        aplicacao.onerror = function () {
+          if (mensagem) mensagem.textContent = "O arquivo principal do sistema não carregou. Atualize a página e tente novamente.";
+          console.error("Falha ao carregar script.js:", aplicacao.src);
+        };
         document.body.appendChild(aplicacao);
       } else {
         biblioteca.remove();
