@@ -1093,42 +1093,8 @@
   </div>
 </div>
 
-<script>
-(function () {
-  const mensagem = document.getElementById("loginMessage");
-  function carregarSistema() {
-    if (!window.supabase || typeof window.supabase.createClient !== "function") {
-      if (mensagem) mensagem.textContent = "A biblioteca de autenticação não carregou. Atualize a página ou tente novamente em alguns instantes.";
-      return;
-    }
-    const sistema = document.createElement("script");
-    sistema.src = "script.js?v=login-fix-64";
-    sistema.onload = function () {
-      if (mensagem && !document.getElementById("loginForm")?.onsubmit) {
-        // O listener principal é registrado diretamente no formulário pelo script.js.
-      }
-    };
-    sistema.onerror = function () {
-      if (mensagem) mensagem.textContent = "Não foi possível carregar o sistema. Atualize a página e tente novamente.";
-    };
-    document.body.appendChild(sistema);
-  }
-  function carregarSupabaseAlternativo() {
-    const alternativo = document.createElement("script");
-    alternativo.src = "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js";
-    alternativo.onload = carregarSistema;
-    alternativo.onerror = function () {
-      if (mensagem) mensagem.textContent = "Falha ao carregar a autenticação. Verifique a internet e tente novamente.";
-    };
-    document.head.appendChild(alternativo);
-  }
-  const supabaseScript = document.createElement("script");
-  supabaseScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
-  supabaseScript.onload = carregarSistema;
-  supabaseScript.onerror = carregarSupabaseAlternativo;
-  document.head.appendChild(supabaseScript);
-})();
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js?v=login-fix-65"></script>
 
 <script>
 if ("serviceWorker" in navigator) {
