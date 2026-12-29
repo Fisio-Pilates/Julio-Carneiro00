@@ -1093,8 +1093,44 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js?v=navegacao-61"></script>
+<script>
+(function () {
+  const fontes = [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://unpkg.com/@supabase/supabase-js@2"
+  ];
+  const mensagem = document.getElementById("loginMessage");
+
+  function carregarFonte(indice) {
+    if (indice >= fontes.length) {
+      if (mensagem) mensagem.textContent = "Não foi possível carregar o serviço de acesso. Verifique a conexão e atualize a página.";
+      console.error("Supabase JS não carregou por nenhuma fonte.");
+      return;
+    }
+
+    const biblioteca = document.createElement("script");
+    biblioteca.src = fontes[indice];
+    biblioteca.async = true;
+    biblioteca.onload = function () {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        const aplicacao = document.createElement("script");
+        aplicacao.src = "script.js?v=login-cdn-fallback-1";
+        document.body.appendChild(aplicacao);
+      } else {
+        biblioteca.remove();
+        carregarFonte(indice + 1);
+      }
+    };
+    biblioteca.onerror = function () {
+      biblioteca.remove();
+      carregarFonte(indice + 1);
+    };
+    document.head.appendChild(biblioteca);
+  }
+
+  carregarFonte(0);
+})();
+</script>
 
 <script>
 if ("serviceWorker" in navigator) {
