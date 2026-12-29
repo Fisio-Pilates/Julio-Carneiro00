@@ -2533,7 +2533,7 @@ async function imprimirProntuario() {
     </section>`;
   }).join("");
 
-  const logoUrl = new URL("logo-julio-oficial.jpg", window.location.href).href;
+  const logoUrl = new URL("logo-julio.png", window.location.href).href;
   const enderecoClinica = "Boqueirão de Gurinhém, S/N, BR-230 km 89, Gurinhém – PB, CEP 58356-000";
   const janela = window.open("", "_blank");
 
