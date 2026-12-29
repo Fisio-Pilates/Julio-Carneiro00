@@ -283,20 +283,28 @@ function normalizarTextoLembrete(valor) {
 }
 
 function obterPendenciasLembretesPilates() {
-  const agora = new Date();
-  const mes = agora.getMonth();
-  const ano = agora.getFullYear();
+  const hoje = new Date();
+  const fimDoMesAtual = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0, 23, 59, 59);
   const alunosAtivos = (alunos || []).filter(a => a.ativo !== false && a.nome && a.telefone);
   return alunosAtivos.filter(aluno => {
     const nome = normalizarTextoLembrete(aluno.nome);
+    const partesNome = nome.split(/\s+/).filter(parte => parte.length > 2);
     return (lancamentos || []).some(item => {
-      if (normalizarTextoLembrete(item.modalidade) !== "pilates" ||
-          normalizarTextoLembrete(item.tipo) !== "receita" ||
-          normalizarTextoLembrete(item.status) === "pago" ||
-          normalizarTextoLembrete(item.status) === "cancelado") return false;
-      const venc = item.vencimento ? new Date(item.vencimento + "T12:00:00") : null;
-      if (!venc || venc.getMonth() !== mes || venc.getFullYear() !== ano) return false;
-      return normalizarTextoLembrete(item.descricao).includes(nome);
+      const modalidade = normalizarTextoLembrete(item.modalidade);
+      const tipo = normalizarTextoLembrete(item.tipo);
+      const status = normalizarTextoLembrete(item.status);
+      if (modalidade !== "pilates" || tipo !== "receita" ||
+          ["pago", "quitado", "cancelado", "estornado"].includes(status)) return false;
+      // Inclui mensalidades vencidas anteriormente e as deste mês; não inclui lançamentos futuros.
+      if (item.vencimento) {
+        const venc = new Date(item.vencimento + "T12:00:00");
+        if (Number.isNaN(venc.getTime()) || venc > fimDoMesAtual) return false;
+      }
+      if (item.aluno_id != null && String(item.aluno_id) === String(aluno.id)) return true;
+      const descricao = normalizarTextoLembrete(item.descricao);
+      if (!descricao) return false;
+      return descricao.includes(nome) ||
+        (partesNome.length >= 2 && partesNome.every(parte => descricao.includes(parte)));
     });
   }).sort((a,b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
 }
