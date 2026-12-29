@@ -1114,7 +1114,7 @@
     biblioteca.onload = function () {
       if (window.supabase && typeof window.supabase.createClient === "function") {
         const aplicacao = document.createElement("script");
-        aplicacao.src = "script.js?v=login-cdn-fallback-1";
+        aplicacao.src = "script.js?v=login-syntax-fix-2";
         document.body.appendChild(aplicacao);
       } else {
         biblioteca.remove();
