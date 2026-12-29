@@ -340,7 +340,7 @@ function renderizarLembretesPilates() {
     const venc = document.createElement("td"); venc.textContent = "Dia 10";
     const acao = document.createElement("td");
     const link = document.createElement("a");
-    const numero = String(aluno.telefone || "").replace(/\\D/g, "");
+    const numero = String(aluno.telefone || "").replace(/\D/g, "");
     link.className = "btn secondary";
     link.textContent = "Chamar no WhatsApp";
     link.href = (numero.length === 10 || numero.length === 11)
@@ -365,7 +365,7 @@ function renderizarLembretesPilates() {
 function abrirProximoLembretePilates() {
   const aluno = filaLembretesPilates[indiceLembretePilates];
   if (!aluno) return;
-  const numero = String(aluno.telefone || "").replace(/\\D/g, "");
+  const numero = String(aluno.telefone || "").replace(/\D/g, "");
   if (numero.length !== 10 && numero.length !== 11 && numero.length !== 12 && numero.length !== 13) {
     alert("O telefone de " + aluno.nome + " está inválido. Corrija o cadastro antes de continuar.");
     return;
