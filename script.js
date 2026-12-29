@@ -284,28 +284,31 @@ function normalizarTextoLembrete(valor) {
 
 function obterPendenciasLembretesPilates() {
   const hoje = new Date();
-  const fimDoMesAtual = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0, 23, 59, 59);
-  const alunosAtivos = (alunos || []).filter(a => a.ativo !== false && a.nome && a.telefone);
-  return alunosAtivos.filter(aluno => {
+  const mes = hoje.getMonth();
+  const ano = hoje.getFullYear();
+  const alunosAtivos = (alunos || []).filter(a => a.ativo !== false && a.nome);
+
+  function lancamentoPertenceAoAluno(item, aluno) {
+    if (item.aluno_id != null) return String(item.aluno_id) === String(aluno.id);
     const nome = normalizarTextoLembrete(aluno.nome);
     const partesNome = nome.split(/\s+/).filter(parte => parte.length > 2);
-    return (lancamentos || []).some(item => {
-      const modalidade = normalizarTextoLembrete(item.modalidade);
-      const tipo = normalizarTextoLembrete(item.tipo);
-      const status = normalizarTextoLembrete(item.status);
-      if (modalidade !== "pilates" || tipo !== "receita" ||
-          ["pago", "quitado", "cancelado", "estornado"].includes(status)) return false;
-      // Inclui mensalidades vencidas anteriormente e as deste mês; não inclui lançamentos futuros.
-      if (item.vencimento) {
-        const venc = new Date(item.vencimento + "T12:00:00");
-        if (Number.isNaN(venc.getTime()) || venc > fimDoMesAtual) return false;
-      }
-      if (item.aluno_id != null && String(item.aluno_id) === String(aluno.id)) return true;
-      const descricao = normalizarTextoLembrete(item.descricao);
-      if (!descricao) return false;
-      return descricao.includes(nome) ||
-        (partesNome.length >= 2 && partesNome.every(parte => descricao.includes(parte)));
+    const descricao = normalizarTextoLembrete(item.descricao);
+    return !!descricao && (descricao.includes(nome) ||
+      (partesNome.length >= 2 && partesNome.every(parte => descricao.includes(parte))));
+  }
+
+  return alunosAtivos.filter(aluno => {
+    const possuiPagamentoDoMes = (lancamentos || []).some(item => {
+      if (normalizarTextoLembrete(item.modalidade) !== "pilates" ||
+          normalizarTextoLembrete(item.tipo) !== "receita" ||
+          !["pago", "quitado"].includes(normalizarTextoLembrete(item.status)) ||
+          !lancamentoPertenceAoAluno(item, aluno)) return false;
+      const dataRef = item.vencimento || item.data_lancamento;
+      if (!dataRef) return false;
+      const data = new Date(dataRef + "T12:00:00");
+      return !Number.isNaN(data.getTime()) && data.getMonth() === mes && data.getFullYear() === ano;
     });
+    return !possuiPagamentoDoMes;
   }).sort((a,b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
 }
 
@@ -327,26 +330,27 @@ function renderizarLembretesPilates() {
     ? "Hoje é dia 5! Confira os alunos abaixo e envie os lembretes da mensalidade, com vencimento no dia 10."
     : "Você já pode consultar os alunos com mensalidade pendente e enviar os lembretes manualmente. O aviso também ficará disponível antes do dia 5.";
   resumo.textContent = filaLembretesPilates.length
-    ? filaLembretesPilates.length + " aluno(s) com lançamento de mensalidade pendente neste mês."
-    : "Nenhum lançamento de mensalidade pendente foi encontrado para este mês.";
+    ? filaLembretesPilates.length + " aluno(s) ativo(s) sem pagamento de mensalidade identificado neste mês."
+    : "Todos os alunos ativos têm pagamento identificado neste mês.";
   corpo.innerHTML = "";
   filaLembretesPilates.forEach((aluno, indice) => {
     const tr = document.createElement("tr");
     const nome = document.createElement("td"); nome.textContent = aluno.nome;
-    const tel = document.createElement("td"); tel.textContent = aluno.telefone;
+    const tel = document.createElement("td"); tel.textContent = aluno.telefone || "Telefone não cadastrado";
     const venc = document.createElement("td"); venc.textContent = "Dia 10";
     const acao = document.createElement("td");
     const link = document.createElement("a");
     const numero = String(aluno.telefone || "").replace(/\\D/g, "");
     link.className = "btn secondary";
-    link.textContent = "Abrir WhatsApp";
+    link.textContent = "Chamar no WhatsApp";
     link.href = (numero.length === 10 || numero.length === 11)
       ? "https://wa.me/55" + numero + "?text=" + encodeURIComponent(MENSAGEM_LEMBRETE_PILATES)
       : (numero.length >= 12 && numero.length <= 13)
         ? "https://wa.me/" + numero + "?text=" + encodeURIComponent(MENSAGEM_LEMBRETE_PILATES) : "#";
     link.target = "_blank"; link.rel = "noopener noreferrer";
     if (link.href.endsWith("#")) {
-      link.addEventListener("click", e => { e.preventDefault(); alert("Confira o telefone cadastrado deste aluno."); });
+      link.setAttribute("aria-disabled", "true"); link.style.opacity = "0.55";
+      link.addEventListener("click", e => { e.preventDefault(); alert("Cadastre um telefone para este aluno poder ser chamado no WhatsApp."); });
     }
     acao.appendChild(link); tr.append(nome,tel,venc,acao); corpo.appendChild(tr);
   });
