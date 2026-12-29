@@ -1101,7 +1101,7 @@ async function imprimirFichaPilates(){
   ["Agachamento","Flexão de braço","Roll up","Cisne","Alongamento sentado"].forEach((m,i)=>blocos+=`<p><b>${m}:</b> ${escPrint(dados["teste"+i])}<br>${escPrint(dados["obsTeste"+i])}</p>`);
   ["Step down","Discinese escapular"].forEach((m,i)=>blocos+=`<p><b>${m}:</b> ${escPrint(dados["testePos"+i])}<br>${escPrint(dados["obsTestePos"+i])}</p>`);
   const janela=window.open("","_blank");if(!janela)return alert("Permita pop-ups para imprimir a avaliação.");
-  const logoUrl=new URL("logo-original-branca.webp",window.location.href).href;
+  const logoUrl=new URL("logo-julio-oficial.jpg",window.location.href).href;
   janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Avaliação Funcional Pilates Solo — ${esc(alunoFichaPilatesAtual.nome)}</title><style>*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#263532;max-width:900px;margin:25px auto;padding:0 22px;line-height:1.45}.letterhead{display:flex;align-items:center;gap:18px;border-bottom:3px solid #14594f;padding:0 0 15px;margin-bottom:20px}.letterhead img{width:88px;height:88px;object-fit:contain;background:#00665c;padding:7px;border-radius:10px}.letterhead h1{margin:0;color:#14594f;font-size:22px}.letterhead p{margin:3px 0}.title{margin:20px 0;color:#14594f;text-align:center;font-size:18px}section{border:1px solid #dce5e1;border-radius:7px;padding:12px;margin:12px 0}section h2{font-size:14px;color:#14594f;margin:0 0 9px;border-bottom:1px solid #dce5e1;padding-bottom:6px}p{margin:5px 0;white-space:normal}.signature{text-align:center;margin:45px auto 15px}@page{size:A4;margin:14mm}@media print{body{margin:0;max-width:none;padding:0}section{break-inside:avoid}}</style></head><body><header class="letterhead"><img src="${logoUrl}" alt="Logo JULIO CARNEIRO"><div><h1>JULIO CARNEIRO</h1><p><b>FISIOTERAPIA E STUDIO PILATES</b></p><p>BR 230 - Km 90 – Boqueirão de Gurinhém PB</p><p>Cel.: (83) 98197-0099 / e-mail: julliussouza@gmail.com</p><p>Instagram: @juliocarneiro_fisio</p></div></header><h1 class="title">AVALIAÇÃO FUNCIONAL PILATES SOLO</h1><p><b>Aluno:</b> ${esc(alunoFichaPilatesAtual.nome)}</p><section><h2>Identificação, história e avaliação</h2>${blocos}</section><div class="signature">____________________________________________________<br>FISIOTERAPEUTA</div><script>window.onload=()=>window.print()<\/script></body></html>`);
   janela.document.close();
 }
@@ -1765,7 +1765,7 @@ function imprimirRelatorios() {
   const totalCancelados = contarStatus(agenda, "Cancelado");
   const presencasFisio = frequencias.filter(p => p.modalidade === "Fisioterapia").length;
   const presencasPilates = frequencias.filter(p => p.modalidade === "Pilates").length;
-  const logoUrl = new URL("logo-original-branca.webp", window.location.href).href;
+  const logoUrl = new URL("logo-julio-oficial.jpg", window.location.href).href;
   const financeiroHTML = isAdmin ? "<section><h2>04. Resumo financeiro</h2><div class=\"metrics\"><article><span>Receitas recebidas</span><strong>" + moeda(r.recebido) + "</strong></article><article><span>Receitas pendentes</span><strong>" + moeda(r.pendente) + "</strong></article><article><span>Receitas em atraso</span><strong>" + moeda(r.atrasado) + "</strong></article><article><span>Despesas pagas</span><strong>" + moeda(r.despesas) + "</strong></article></div><p class=\"note\">Valores conforme os lançamentos registrados no período e modalidade selecionados.</p>" + tabela(["Data","Descrição","Modalidade","Tipo","Valor","Situação"], linhasFinanceiro, "Nenhum lançamento financeiro no período.") + "</section>" : "";
   const janela = window.open("", "_blank");
   if (!janela) { alert("O navegador bloqueou a janela de impressão. Permita pop-ups para este site."); return; }
@@ -2505,7 +2505,7 @@ async function imprimirProntuario() {
     </section>`;
   }).join("");
 
-  const logoUrl = new URL("logo-original-branca.webp", window.location.href).href;
+  const logoUrl = new URL("logo-julio-oficial.jpg", window.location.href).href;
   const enderecoClinica = "Boqueirão de Gurinhém, S/N, BR-230 km 89, Gurinhém – PB, CEP 58356-000";
   const janela = window.open("", "_blank");
 
