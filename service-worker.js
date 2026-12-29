@@ -1,4 +1,4 @@
-const CACHE_NAME = "Julio-carneiro-app-v58";
+const CACHE_NAME = "Julio-carneiro-app-v59";
 
 const FILES_TO_CACHE = [
   "./",
@@ -11,6 +11,7 @@ const FILES_TO_CACHE = [
   "./logo-julio.png",
   "./logo-original-branca.webp",
   "./logo-julio.svg",
+  "./logo-julio-oficial.jpg",
   "./icons/icon-192.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.svg"
@@ -19,7 +20,7 @@ const FILES_TO_CACHE = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(FILES_TO_CACHE);
+      return Promise.all(FILES_TO_CACHE.map(function(file){return cache.add(file).catch(function(error){console.warn("Cache ignorado:",file,error);});}));
     })
   );
 
