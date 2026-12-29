@@ -274,7 +274,7 @@ db.auth.onAuthStateChange(function(event, session) {
  // LEMBRETES DE MENSALIDADE DO PILATES
  // ==========================================
 
-const MENSAGEM_LEMBRETE_PILATES = "Olá!\\n\\nEste é um lembrete automático do Julio Carneiro – Fisioterapia e Studio Pilates.\\n\\nLembramos que o vencimento da mensalidade do Pilates é até o dia 10 deste mês.\\n\\nAgradecemos pela atenção, confiança e parceria! É sempre um prazer fazer parte do seu cuidado com a saúde e o bem-estar.\\n\\nJulio Carneiro\\nFisioterapia e Studio Pilates";
+const MENSAGEM_LEMBRETE_PILATES = "Olá!\n\nEste é um lembrete automático do Julio Carneiro – Fisioterapia e Studio Pilates.\n\nLembramos que o vencimento da mensalidade do Pilates é até o dia 10 deste mês.\n\nAgradecemos pela atenção, confiança e parceria! É sempre um prazer fazer parte do seu cuidado com a saúde e o bem-estar.\n\nJulio Carneiro\nFisioterapia e Studio Pilates";
 let filaLembretesPilates = [];
 let indiceLembretePilates = 0;
 
