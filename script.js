@@ -2539,8 +2539,10 @@ async function imprimirProntuario() {
       p { margin: 5px 0; white-space: normal; overflow-wrap: anywhere; }
       .patient-data { background: #f5f8f6; border: 1px solid #dce5e1; border-left: 4px solid #0b7564; border-radius: 8px; padding: 12px 15px; }
       footer { margin-top: 28px; padding: 14px 12px 0; border-top: 2px solid #0b7564; color: #66736f; font-size: 10px; text-align: center; }
+      .print-actions { display:flex; justify-content:flex-end; gap:10px; margin:18px 0; }
+      .print-actions button { border:0; border-radius:7px; padding:11px 15px; background:#07594d; color:#fff; font-weight:700; font-size:13px; }
       @page { size: A4; margin: 14mm; }
-      @media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } body { margin: 0; max-width: none; padding: 0; } .letterhead { break-inside: avoid; } }
+      @media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } body { margin: 0; max-width: none; padding: 0; } .letterhead { break-inside: avoid; } .print-actions { display:none !important; } }
     </style>
   </head>
   <body>
