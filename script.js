@@ -349,7 +349,8 @@ async function marcarMensalidadePilatesPaga(aluno) {
     } else {
       const resposta = prompt("Não encontrei um lançamento pendente deste aluno neste mês. Informe o valor recebido (R$):");
       if (resposta === null) return;
-      const valor = Number(String(resposta).trim().replace(/\\./g, "").replace(",", "."));
+      const textoValor = String(resposta).trim();
+      const valor = Number(textoValor.includes(",") ? textoValor.replace(/\\./g, "").replace(",", ".") : textoValor);
       if (!Number.isFinite(valor) || valor <= 0) {
         alert("Informe um valor válido maior que zero. Nenhum pagamento foi registrado.");
         return;
