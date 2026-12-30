@@ -312,6 +312,67 @@ function obterPendenciasLembretesPilates() {
   }).sort((a,b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
 }
 
+async function marcarMensalidadePilatesPaga(aluno) {
+  if (!isAdmin) return alert("Somente Julio pode confirmar pagamentos.");
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mes = hoje.getMonth();
+  const hojeISO = [ano, String(mes + 1).padStart(2, "0"), String(hoje.getDate()).padStart(2, "0")].join("-");
+  const vencimentoISO = [ano, String(mes + 1).padStart(2, "0"), "10"].join("-");
+  const pertence = item => {
+    if (item.aluno_id != null) return String(item.aluno_id) === String(aluno.id);
+    const nome = normalizarTextoLembrete(aluno.nome);
+    const partes = nome.split(/\\s+/).filter(p => p.length > 2);
+    const descricao = normalizarTextoLembrete(item.descricao);
+    return !!descricao && (descricao.includes(nome) ||
+      (partes.length >= 2 && partes.every(p => descricao.includes(p))));
+  };
+  const doMes = item => {
+    const dataRef = item.vencimento || item.data_lancamento;
+    if (!dataRef) return false;
+    const data = new Date(dataRef + "T12:00:00");
+    return !Number.isNaN(data.getTime()) && data.getMonth() === mes && data.getFullYear() === ano;
+  };
+  const existente = (lancamentos || []).find(item =>
+    normalizarTextoLembrete(item.modalidade) === "pilates" &&
+    normalizarTextoLembrete(item.tipo) === "receita" &&
+    ["pendente", "atrasado"].includes(normalizarTextoLembrete(item.status)) &&
+    pertence(item) && doMes(item)
+  );
+  if (!confirm("Confirmar que " + aluno.nome + " pagou a mensalidade de Pilates deste mês?")) return;
+  try {
+    let resultado;
+    if (existente) {
+      resultado = await db.from("lancamentos_financeiros")
+        .update({ status: "Pago", data_lancamento: hojeISO })
+        .eq("id", existente.id);
+    } else {
+      const resposta = prompt("Não encontrei um lançamento pendente deste aluno neste mês. Informe o valor recebido (R$):");
+      if (resposta === null) return;
+      const valor = Number(String(resposta).trim().replace(/\\./g, "").replace(",", "."));
+      if (!Number.isFinite(valor) || valor <= 0) {
+        alert("Informe um valor válido maior que zero. Nenhum pagamento foi registrado.");
+        return;
+      }
+      resultado = await db.from("lancamentos_financeiros").insert({
+        descricao: "Mensalidade Pilates - " + aluno.nome,
+        modalidade: "Pilates",
+        tipo: "Receita",
+        valor,
+        data_lancamento: hojeISO,
+        vencimento: vencimentoISO,
+        status: "Pago"
+      });
+    }
+    if (resultado?.error) throw resultado.error;
+    await carregarTudo();
+    alert("Pagamento de " + aluno.nome + " registrado no Financeiro.");
+  } catch (erro) {
+    console.error("Erro ao registrar mensalidade paga:", erro);
+    alert("Não foi possível registrar o pagamento. " + (erro.message || "Verifique as permissões do Financeiro."));
+  }
+}
+
 function renderizarLembretesPilates() {
   const painel = document.getElementById("painelLembretesPilates");
   if (!painel || !isAdmin) return;
@@ -352,7 +413,13 @@ function renderizarLembretesPilates() {
       link.setAttribute("aria-disabled", "true"); link.style.opacity = "0.55";
       link.addEventListener("click", e => { e.preventDefault(); alert("Cadastre um telefone para este aluno poder ser chamado no WhatsApp."); });
     }
-    acao.appendChild(link); tr.append(nome,tel,venc,acao); corpo.appendChild(tr);
+    const pago = document.createElement("button");
+    pago.type = "button";
+    pago.className = "btn";
+    pago.textContent = "Marcar como pago";
+    pago.style.marginLeft = "8px";
+    pago.addEventListener("click", () => marcarMensalidadePilatesPaga(aluno));
+    acao.append(link, pago); tr.append(nome,tel,venc,acao); corpo.appendChild(tr);
   });
   botao.disabled = !filaLembretesPilates.length || indiceLembretePilates >= filaLembretesPilates.length;
   botao.textContent = indiceLembretePilates >= filaLembretesPilates.length
